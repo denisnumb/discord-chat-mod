@@ -5,14 +5,17 @@ import com.denisnumb.discord_chat_mod.MinecraftClientEvents;
 import com.denisnumb.discord_chat_mod.chat_images.model.*;
 import com.denisnumb.discord_chat_mod.config.ConfigProvider;
 import com.denisnumb.discord_chat_mod.discord.utils.EmbedToComponentConverter;
+import com.denisnumb.discord_chat_mod.locale.ClientLocaleProvider;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.GuiMessage;
 import net.minecraft.client.GuiMessageTag;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -27,9 +30,6 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslateClient;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.CLICK_TO_OPEN_IMAGE;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.SPOILER;
 import static com.denisnumb.discord_chat_mod.chat_images.ImageStorage.*;
 
 
@@ -40,7 +40,7 @@ public abstract class ChatComponentMixin {
     @Shadow private int chatScrollbarPos;
     @Shadow protected abstract int getLineHeight();
     @Shadow public abstract boolean isChatFocused();
-    @Shadow public abstract double getScale();
+    @Shadow protected abstract double getScale();
     @Shadow @Final private List<GuiMessage> allMessages;
     @Shadow public abstract int getLinesPerPage();
 
@@ -64,8 +64,9 @@ public abstract class ChatComponentMixin {
     private List<String> discord_minecraft_chat$getComponentUrls(Component component){
         return component.toFlatList().stream().filter(comp -> {
             ClickEvent clickEvent = comp.getStyle().getClickEvent();
-            return clickEvent != null && clickEvent.getAction() == ClickEvent.Action.OPEN_URL;
-        }).map(comp -> comp.getStyle().getClickEvent().getValue())
+            return clickEvent != null && clickEvent.action() == ClickEvent.Action.OPEN_URL;
+        }).filter(comp -> comp.getStyle().getClickEvent() instanceof ClickEvent.OpenUrl)
+                .map(comp -> ((ClickEvent.OpenUrl)comp.getStyle().getClickEvent()).uri().toString())
                 .distinct()
                 .toList();
     }
@@ -106,11 +107,9 @@ public abstract class ChatComponentMixin {
     private @Nullable String discord_minecraft_chat$getImageUrlFromPlaceholder(FormattedCharSequence line) {
         String[] result = {null};
         line.accept((index, style, codePoint) -> {
-            ClickEvent clickEvent = style.getClickEvent();
-            if (clickEvent != null
-                    && clickEvent.getAction() == ClickEvent.Action.RUN_COMMAND
-                    && clickEvent.getValue().startsWith(OPEN_IMAGE_COMMAND))
-                result[0] = clickEvent.getValue().substring(OPEN_IMAGE_COMMAND.length());
+            if (style.getClickEvent() instanceof ClickEvent.RunCommand(String command)
+                    && command.startsWith(OPEN_IMAGE_COMMAND))
+                result[0] = command.substring(OPEN_IMAGE_COMMAND.length());
             return result[0] == null;
         });
 
@@ -121,9 +120,8 @@ public abstract class ChatComponentMixin {
     private Set<String> discord_minecraft_chat$findImageUrlsInLine(FormattedCharSequence line) {
         Set<String> urls = new LinkedHashSet<>();
         line.accept((index, style, codePoint) -> {
-            ClickEvent clickEvent = style.getClickEvent();
-            if (clickEvent != null && clickEvent.getAction() == ClickEvent.Action.OPEN_URL)
-                urls.add(clickEvent.getValue());
+            if (style.getClickEvent() instanceof ClickEvent.OpenUrl(java.net.URI uri))
+                urls.add(uri.toString());
 
             return true;
         });
@@ -164,8 +162,8 @@ public abstract class ChatComponentMixin {
 
         return base.append(content)
                 .withStyle(style -> style
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(getTranslateClient(CLICK_TO_OPEN_IMAGE))))
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, OPEN_IMAGE_COMMAND + image.url))
+                .withHoverEvent(new HoverEvent.ShowText(ClientLocaleProvider.Command.clickToOpenImage()))
+                .withClickEvent(new ClickEvent.RunCommand(OPEN_IMAGE_COMMAND + image.url))
         );
     }
 
@@ -307,9 +305,9 @@ public abstract class ChatComponentMixin {
         int chatTopYWithMargin = chatTopY - Mth.ceil(MAX_HEIGHT);
         boolean isChatFocused = isChatFocused();
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(4.0F, 0.0F, 50.0F);
-        graphics.pose().scale(chatScale, chatScale, 1.0f);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(4.0F, 0.0F);
+        graphics.pose().scale(chatScale, chatScale);
 
         for (int i = 0; i + chatScrollbarPos < trimmedMessages.size(); ++i) {
             int messageY = chatBottomY - i * lineHeight;
@@ -354,7 +352,7 @@ public abstract class ChatComponentMixin {
             if (endY > chatBottomY)
                 visibleHeight -= Math.abs(endY - chatBottomY);
 
-            graphics.blit(resourceLocation,
+            graphics.blit(RenderPipelines.GUI_TEXTURED, resourceLocation,
                     startX, startY,               // x, y
                     0, startV,                    // u, v
                     imageWidth, visibleHeight,    // size on screen
@@ -362,7 +360,7 @@ public abstract class ChatComponentMixin {
             );
 
             if (abstractImage.isSpoilerAndNotOpened()) {
-                Component spoilerText = Component.literal(getTranslateClient(SPOILER))
+                Component spoilerText = ClientLocaleProvider.spoiler()
                         .setStyle(Style.EMPTY.withBold(true));
                 float maxScale = 1.5f;
                 float scaleX = (imageWidth / MAX_WIDTH) * maxScale;
@@ -379,22 +377,22 @@ public abstract class ChatComponentMixin {
                     int textX = centerX - (int)(originalTextWidth * scale / 2);
                     int textY = fullCenterY - (int)(originalTextHeight * scale / 2);
 
-                    graphics.pose().pushPose();
-                    graphics.pose().translate(textX, textY, 0);
-                    graphics.pose().scale(scale, scale, 1.0f);
+                    graphics.pose().pushMatrix();
+                    graphics.pose().translate(textX, textY);
+                    graphics.pose().scale(scale, scale);
 
                     graphics.drawString(minecraft.font,
                             spoilerText,
                             0, 0,
-                            0xFFFFFF,
+                            ARGB.color(0xFFFFFF, -1),
                             true
                     );
 
-                    graphics.pose().popPose();
+                    graphics.pose().popMatrix();
                 }
             }
         }
 
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 }
