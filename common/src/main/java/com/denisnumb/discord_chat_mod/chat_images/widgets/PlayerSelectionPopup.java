@@ -1,21 +1,19 @@
 package com.denisnumb.discord_chat_mod.chat_images.widgets;
 
+import com.denisnumb.discord_chat_mod.locale.ClientLocaleProvider;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 
 import java.util.List;
 import java.util.function.Consumer;
-
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslateClient;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
 
 public class PlayerSelectionPopup {
 
@@ -32,12 +30,8 @@ public class PlayerSelectionPopup {
         }
     }
 
-    public interface WidgetAdder {
-        <T extends GuiEventListener & Renderable & NarratableEntry> void add(T widget);
-    }
-
     private final Minecraft minecraft;
-    private final WidgetAdder addWidget;
+    private final Consumer<AbstractWidget> addWidget;
     private final Consumer<GuiEventListener> removeWidget;
     private final Runnable onConfirm;
 
@@ -49,7 +43,7 @@ public class PlayerSelectionPopup {
 
     public PlayerSelectionPopup(
             Minecraft minecraft,
-            WidgetAdder addWidget,
+            Consumer<AbstractWidget> addWidget,
             Consumer<GuiEventListener> removeWidget,
             Runnable onConfirm
     ) {
@@ -96,20 +90,20 @@ public class PlayerSelectionPopup {
                 players,
                 selected -> confirmButton.active = !selected.isEmpty()
         );
-        addWidget.add(playerList);
+        addWidget.accept(playerList);
 
         searchBox = new EditBox(minecraft.font, popupX + 4, popupY + 28, listWidth - 8, 16, Component.literal(""));
-        searchBox.setHint(Component.literal(getTranslateClient(PLAYER_SEARCH)));
+        searchBox.setHint(ClientLocaleProvider.SendImage.Screen.playerSearch());
         searchBox.setResponder(text -> playerList.setFilter(text));
-        addWidget.add(searchBox);
+        addWidget.accept(searchBox);
         searchBox.setFocused(true);
 
-        confirmButton = Button.builder(Component.literal(getTranslateClient(SEND)), btn -> onConfirm.run())
+        confirmButton = Button.builder(ClientLocaleProvider.send(), btn -> onConfirm.run())
                 .pos(popupX + 4, popupY + totalHeight - FOOTER_HEIGHT + 6)
                 .size(listWidth - 8, 20)
                 .build();
         confirmButton.active = false;
-        addWidget.add(confirmButton);
+        addWidget.accept(confirmButton);
 
         visible = true;
     }
@@ -150,8 +144,8 @@ public class PlayerSelectionPopup {
         graphics.fill(innerX, innerY, innerX + innerWidth, bounds.y() + bounds.height() - 2, 0xCC1a1a1a);
 
         graphics.drawCenteredString(font,
-                Component.literal(getTranslateClient(SELECT_PLAYERS)),
-                screenWidth / 2, innerY + 9, 0xFFFFFF);
+                ClientLocaleProvider.SendImage.Screen.selectPlayers(),
+                screenWidth / 2, innerY + 9, ARGB.color(0xFFFFFF, -1));
 
         graphics.fill(innerX + 4, innerY + HEADER_HEIGHT - 2,
                 innerX + innerWidth - 4, innerY + HEADER_HEIGHT - 1, 0x55FFFFFF);

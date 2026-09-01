@@ -1,51 +1,45 @@
-package com.denisnumb.discord_chat_mod.forge;
+package com.denisnumb.discord_chat_mod.neoforge;
 
 import com.denisnumb.discord_chat_mod.DiscordChatMod;
-import com.denisnumb.discord_chat_mod.LocaleProvider;
+import com.denisnumb.discord_chat_mod.locale.LocaleStorage;
 import com.denisnumb.discord_chat_mod.MinecraftEvents;
 import com.denisnumb.discord_chat_mod.config.ConfigManager;
 import com.denisnumb.discord_chat_mod.config.ConfigProvider;
 import com.denisnumb.discord_chat_mod.config.ConfigProviderImpl;
-import com.denisnumb.discord_chat_mod.forge.network.ForgePacketDistributor;
+import com.denisnumb.discord_chat_mod.neoforge.network.NeoForgePacketDistributor;
 import com.denisnumb.discord_chat_mod.network.PlatformPacketDistributor;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStartingEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.loading.FMLEnvironment;
-import net.minecraftforge.forgespi.language.IModInfo;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforgespi.language.IModInfo;
 
-import static com.denisnumb.discord_chat_mod.DiscordChatMod.*;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.*;
+import static com.denisnumb.discord_chat_mod.locale.LocaleStorage.*;
 
 
 @Mod(DiscordChatMod.MOD_ID)
-public final class DiscordChatModForge {
-    public DiscordChatModForge(FMLJavaModLoadingContext context) {
-        IEventBus modEventBus = context.getModEventBus();
-        ForgeLocaleLoader localeLoader = new ForgeLocaleLoader();
-        LocaleProvider.setLocaleLoader(localeLoader);
+public final class DiscordChatModNeoForge {
+    public DiscordChatModNeoForge(IEventBus modEventBus, ModContainer modContainer) {
+        NeoForgeLocaleLoader localeLoader = new NeoForgeLocaleLoader();
+        LocaleStorage.setLocaleLoader(localeLoader);
         modEventBus.addListener(localeLoader::loadLocalizationFromSetup);
-        MinecraftForge.EVENT_BUS.register(this);
+        NeoForge.EVENT_BUS.register(this);
         ConfigManager.load(FMLEnvironment.dist == Dist.CLIENT);
         ConfigProvider.setConfigProvider(new ConfigProviderImpl());
-        PlatformPacketDistributor.setHandler(new ForgePacketDistributor());
+        PlatformPacketDistributor.setHandler(new NeoForgePacketDistributor());
     }
 
-    public DiscordChatModForge() {
-        this(FMLJavaModLoadingContext.get());
-    }
-
-    public static class ForgeLocaleLoader implements LocaleLoader {
-        public void loadLocalizationFromSetup(final FMLCommonSetupEvent event){
+    public static class NeoForgeLocaleLoader implements LocaleLoader{
+        public void loadLocalizationFromSetup(final FMLCommonSetupEvent event) {
             loadLocalization();
         }
 
@@ -61,12 +55,7 @@ public final class DiscordChatModForge {
                     continue;
                 }
 
-                String localePath = String.format("/assets/%s/lang/%s.json", namespace, configLocale);
-                try {
-                    loadLocaleFromPath(modList.getModFileById(namespace).getFile().findResource(localePath));
-                } catch (Exception e) {
-                    LOGGER.warn("Failed to load localization {}", localePath);
-                }
+                loadLocaleFromResource(String.format("/assets/%s/lang/%s.json", namespace, configLocale));
             }
         }
     }

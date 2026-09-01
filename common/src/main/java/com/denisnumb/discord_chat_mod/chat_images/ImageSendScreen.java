@@ -7,6 +7,7 @@ import com.denisnumb.discord_chat_mod.chat_images.widgets.FlowButtonLayout;
 import com.denisnumb.discord_chat_mod.chat_images.widgets.FlowButtonLayout.ButtonSlot;
 import com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils;
 import com.denisnumb.discord_chat_mod.chat_images.widgets.PlayerSelectionPopup;
+import com.denisnumb.discord_chat_mod.locale.ClientLocaleProvider;
 import com.denisnumb.discord_chat_mod.network.image.ImageTransceiver;
 import com.denisnumb.discord_chat_mod.network.image.model.ImagePartPacketPayload;
 import com.denisnumb.discord_chat_mod.network.image.model.SendTarget;
@@ -15,9 +16,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
@@ -28,9 +26,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslateClient;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
 
 public class ImageSendScreen extends Screen {
     private static final int BUTTON_HEIGHT = 20;
@@ -75,10 +70,6 @@ public class ImageSendScreen extends Screen {
         this.imageHeight = image.originalSize.height();
     }
 
-    private <T extends GuiEventListener & Renderable & NarratableEntry> void addWidgetGeneric(T widget) {
-        addRenderableWidget(widget);
-    }
-
     @Override
     protected void init() {
         clearWidgets();
@@ -86,7 +77,7 @@ public class ImageSendScreen extends Screen {
 
         playerSelectionPopup = new PlayerSelectionPopup(
                 Minecraft.getInstance(),
-                this::addWidgetGeneric,
+                this::addRenderableWidget,
                 this::removeWidget,
                 this::sendToPlayers
         );
@@ -119,18 +110,14 @@ public class ImageSendScreen extends Screen {
         int imageNameBoxWidth = Math.min(180, Math.max(90, this.width / 5));
         int aboveButtonsY = topRowY - 26;
 
-        spoilerCheckbox = new Checkbox((
-                this.width - imageNameBoxWidth) / 2 + imageNameBoxWidth / 2,
-                aboveButtonsY,
-                20,
-                20,
-                Component.literal(getTranslateClient(SEND_AS_SPOILER)),
-                false
-        );
+        spoilerCheckbox = Checkbox.builder(
+                ClientLocaleProvider.SendImage.Screen.sendAsSpoiler(),
+                this.font
+        ).pos((this.width - imageNameBoxWidth) / 2 + imageNameBoxWidth / 2, aboveButtonsY).build();
         addRenderableWidget(spoilerCheckbox);
 
         imageNameBox = new EditBox(this.font, 0, 0, imageNameBoxWidth, 20, Component.literal(""));
-        imageNameBox.setHint(Component.literal(getTranslateClient(IMAGE_DISPLAY_NAME)));
+        imageNameBox.setHint(ClientLocaleProvider.SendImage.Screen.imageDisplayName());
         imageNameBox.setMaxLength(64);
         imageNameBox.setPosition(spoilerCheckbox.getX() - imageNameBoxWidth - BUTTON_SPACING, aboveButtonsY);
         imageNameBox.setValue(defaultImageDisplayName);
@@ -140,25 +127,23 @@ public class ImageSendScreen extends Screen {
     private record ActionDef(Component label, Button.OnPress onPress) {}
 
     private @NotNull List<ActionDef> getActionDefs(List<PlayerInfo> otherPlayers) {
-        PlayerTeam team = localPlayer.getTeam() == null
-                ? null
-                : localPlayer.getScoreboard().getPlayerTeam(localPlayer.getTeam().getName());
+        PlayerTeam team = localPlayer.getTeam();
 
         List<ActionDef> defs = new ArrayList<>();
-        defs.add(new ActionDef(Component.literal(getTranslateClient(SEND_PUBLIC)), btn -> sendPublic()));
+        defs.add(new ActionDef(ClientLocaleProvider.SendImage.Screen.sendPublic(), btn -> sendPublic()));
 
         if (!otherPlayers.isEmpty()) {
-            defs.add(new ActionDef(Component.literal(getTranslateClient(SEND_TO_PLAYERS)), btn -> {
+            defs.add(new ActionDef(ClientLocaleProvider.SendImage.Screen.sendToPlayers(), btn -> {
                 setMainControlsVisible(false);
                 playerSelectionPopup.show(this.width, this.height, getOtherPlayers());
             }));
         }
 
         if (team != null) {
-            String teamName = team.getName();
-            defs.add(new ActionDef(Component.literal(String.format(getTranslateClient(SEND_TO_TEAM), teamName)), btn -> sendToTeam(team)));
+            String teamName = team.getDisplayName().getString();
+            defs.add(new ActionDef(ClientLocaleProvider.SendImage.Screen.sendToTeam(teamName), btn -> sendToTeam(team)));
         }
-        defs.add(new ActionDef(Component.literal(getTranslateClient(CANCEL)), btn -> cancelAndRestorePreviousScreen()));
+        defs.add(new ActionDef(ClientLocaleProvider.cancel(), btn -> cancelAndRestorePreviousScreen()));
 
         return defs;
     }
@@ -181,9 +166,16 @@ public class ImageSendScreen extends Screen {
     @Override
     public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         graphics.fill(0, 0, this.width, this.height, 0x88000000);
+        renderBlurredBackground(partialTicks);
         renderImage(graphics);
         playerSelectionPopup.render(graphics, this.font, this.width);
         super.render(graphics, mouseX, mouseY, partialTicks);
+    }
+
+    @Override
+    public void renderBackground(@NotNull GuiGraphics guiGraphics, int i, int j, float f) {
+        // Intentionally empty — prevents the default background blur and dimming
+        // Background rendering is handled manually in render() via renderBlurredBackground().
     }
 
     private void renderImage(GuiGraphics graphics) {
@@ -248,7 +240,7 @@ public class ImageSendScreen extends Screen {
 
         String displayName = imageNameBox.getValue();
         if (displayName.isBlank())
-            displayName = getTranslateClient(IMAGE);
+            displayName = ClientLocaleProvider.image().getString();
 
         return new ImagePartPacketPayload(null, fileName, imageMimeType, displayName, sendTarget, imageBytes);
     }

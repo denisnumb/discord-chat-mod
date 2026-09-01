@@ -11,6 +11,7 @@ import com.denisnumb.discord_chat_mod.discord.model.DiscordMentionData;
 import com.denisnumb.discord_chat_mod.discord.utils.DiscordMentionsUtils;
 import com.denisnumb.discord_chat_mod.discord.utils.EmbedToComponentConverter;
 import com.denisnumb.discord_chat_mod.discord.utils.WebhookUtils;
+import com.denisnumb.discord_chat_mod.locale.ServerLocaleProvider;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownParser;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownToComponentConverter;
 import net.dv8tion.jda.api.entities.*;
@@ -30,9 +31,7 @@ import java.util.concurrent.CompletableFuture;
 import static com.denisnumb.discord_chat_mod.ColorUtils.Color.CHAT_LINK_COLOR;
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.jda;
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.server;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslate;
 import static com.denisnumb.discord_chat_mod.MinecraftUtils.getServerPlayerCount;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
 import static com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils.getInputStreamFromUrl;
 import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.applyParametersToTemplate;
 import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.parseConfigTemplateMarkdown;
@@ -67,7 +66,7 @@ public class DiscordEvents extends ListenerAdapter {
 
     private static void retranslateGuildMessage(DiscordGuildContext guildContext, MessageReceivedEvent event) {
         List<MessageEmbed> embeds = event.getMessage().getEmbeds();
-        MessageEmbed embed = embeds.isEmpty() ? null : event.getMessage().getEmbeds().get(0);
+        MessageEmbed embed = embeds.isEmpty() ? null : event.getMessage().getEmbeds().getFirst();
 
         List<WebhookUtils.WebhookAttachment> attachments = new ArrayList<>();
 
@@ -78,7 +77,7 @@ public class DiscordEvents extends ListenerAdapter {
         }
 
         if (attachments.size() < 10 && !event.getMessage().getStickers().isEmpty()){
-            StickerItem sticker = event.getMessage().getStickers().get(0);
+            StickerItem sticker = event.getMessage().getStickers().getFirst();
             try {
                 attachments.add(new WebhookUtils.WebhookAttachment(
                         getInputStreamFromUrl(sticker.getIconUrl()).readAllBytes(),
@@ -105,7 +104,7 @@ public class DiscordEvents extends ListenerAdapter {
                     );
                 },
                 () -> {
-                    String message = String.format(getTranslate(FORWARDED_GUILD_MESSAGE), event.getMember().getEffectiveName(), event.getGuild().getName()) + "\n" + messageContent;
+                    String message = ServerLocaleProvider.Discord.forwardedGuildMessage(event.getMember().getEffectiveName(), event.getGuild().getName()) + "\n" + messageContent;
                     prepareDiscordMessage(
                             guildContext.defaultChannel,
                             new DiscordChatStyleProvider.DiscordMessageComponents(
@@ -189,14 +188,13 @@ public class DiscordEvents extends ListenerAdapter {
                 ? rawPreview.substring(0, 50) + "..."
                 : rawPreview;
 
-        return Component.literal(String.format(getTranslate(REPLY), replyAuthor) + " ")
+        return ServerLocaleProvider.replyComponent(replyAuthor)
+                .append(" ")
+                .withColor(0x7A7A7A)
                 .withStyle(style -> style
-                        .withColor(0x7A7A7A)
                         .withItalic(true)
-                        .withHoverEvent(new HoverEvent(
-                                HoverEvent.Action.SHOW_TEXT,
-                                Component.literal(replyAuthor + ": " + preview))
-                        )
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                Component.literal(replyAuthor + ": " + preview)))
                 );
     }
 
@@ -245,8 +243,8 @@ public class DiscordEvents extends ListenerAdapter {
             boolean isLast = i == attachments.size() - 1;
             part.append(
                     Component.literal(file.getFileName() + (isLast ? "" : "\n"))
+                            .withColor(CHAT_LINK_COLOR)
                             .withStyle(style -> style
-                                    .withColor(CHAT_LINK_COLOR)
                                     .withItalic(true)
                                     .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, file.getUrl()))
                                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(file.getUrl())))
@@ -260,8 +258,8 @@ public class DiscordEvents extends ListenerAdapter {
         if (message.getStickers().isEmpty())
             return Optional.empty();
 
-        StickerItem sticker = message.getStickers().get(0);
-        Component part = Component.literal(String.format(getTranslate(STICKER), sticker.getName()))
+        StickerItem sticker = message.getStickers().getFirst();
+        Component part = ServerLocaleProvider.stickerComponent(sticker.getName())
                 .withStyle(style -> style
                         .withItalic(true)
                         .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, sticker.getIconUrl()))

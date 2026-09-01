@@ -5,13 +5,17 @@ import com.denisnumb.discord_chat_mod.MinecraftClientEvents;
 import com.denisnumb.discord_chat_mod.chat_images.model.*;
 import com.denisnumb.discord_chat_mod.config.ConfigProvider;
 import com.denisnumb.discord_chat_mod.discord.utils.EmbedToComponentConverter;
+import com.denisnumb.discord_chat_mod.locale.ClientLocaleProvider;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.GuiMessage;
 import net.minecraft.client.GuiMessageTag;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -26,9 +30,6 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslateClient;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.CLICK_TO_OPEN_IMAGE;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.SPOILER;
 import static com.denisnumb.discord_chat_mod.chat_images.ImageStorage.*;
 
 
@@ -38,8 +39,8 @@ public abstract class ChatComponentMixin {
     @Shadow @Final private List<GuiMessage.Line> trimmedMessages;
     @Shadow private int chatScrollbarPos;
     @Shadow protected abstract int getLineHeight();
-    @Shadow protected abstract boolean isChatFocused();
-    @Shadow public abstract double getScale();
+    @Shadow public abstract boolean isChatFocused();
+    @Shadow protected abstract double getScale();
     @Shadow @Final private List<GuiMessage> allMessages;
     @Shadow public abstract int getLinesPerPage();
 
@@ -50,9 +51,9 @@ public abstract class ChatComponentMixin {
             method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/components/ChatComponent;addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;ILnet/minecraft/client/GuiMessageTag;Z)V"
+                    target = "Lnet/minecraft/client/GuiMessage;<init>(ILnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V"
             ),
-            index = 0,
+            index = 1,
             require = 0
     )
     private Component handleChatMessageClient(Component component) {
@@ -63,8 +64,9 @@ public abstract class ChatComponentMixin {
     private List<String> discord_minecraft_chat$getComponentUrls(Component component){
         return component.toFlatList().stream().filter(comp -> {
             ClickEvent clickEvent = comp.getStyle().getClickEvent();
-            return clickEvent != null && clickEvent.getAction() == ClickEvent.Action.OPEN_URL;
-        }).map(comp -> comp.getStyle().getClickEvent().getValue())
+            return clickEvent != null && clickEvent.action() == ClickEvent.Action.OPEN_URL;
+        }).filter(comp -> comp.getStyle().getClickEvent() instanceof ClickEvent.OpenUrl)
+                .map(comp -> ((ClickEvent.OpenUrl)comp.getStyle().getClickEvent()).uri().toString())
                 .distinct()
                 .toList();
     }
@@ -105,11 +107,9 @@ public abstract class ChatComponentMixin {
     private @Nullable String discord_minecraft_chat$getImageUrlFromPlaceholder(FormattedCharSequence line) {
         String[] result = {null};
         line.accept((index, style, codePoint) -> {
-            ClickEvent clickEvent = style.getClickEvent();
-            if (clickEvent != null
-                    && clickEvent.getAction() == ClickEvent.Action.RUN_COMMAND
-                    && clickEvent.getValue().startsWith(OPEN_IMAGE_COMMAND))
-                result[0] = clickEvent.getValue().substring(OPEN_IMAGE_COMMAND.length());
+            if (style.getClickEvent() instanceof ClickEvent.RunCommand(String command)
+                    && command.startsWith(OPEN_IMAGE_COMMAND))
+                result[0] = command.substring(OPEN_IMAGE_COMMAND.length());
             return result[0] == null;
         });
 
@@ -120,9 +120,8 @@ public abstract class ChatComponentMixin {
     private Set<String> discord_minecraft_chat$findImageUrlsInLine(FormattedCharSequence line) {
         Set<String> urls = new LinkedHashSet<>();
         line.accept((index, style, codePoint) -> {
-            ClickEvent clickEvent = style.getClickEvent();
-            if (clickEvent != null && clickEvent.getAction() == ClickEvent.Action.OPEN_URL)
-                urls.add(clickEvent.getValue());
+            if (style.getClickEvent() instanceof ClickEvent.OpenUrl(java.net.URI uri))
+                urls.add(uri.toString());
 
             return true;
         });
@@ -156,15 +155,15 @@ public abstract class ChatComponentMixin {
         }
 
         MutableComponent base = isEmbed
-                ? Component.literal(EmbedToComponentConverter.BORDER_SIDE).withStyle(s -> s.withColor(embedColor.get()))
+                ? Component.literal(EmbedToComponentConverter.BORDER_SIDE).withColor(embedColor.get())
                 : Component.empty();
 
         MutableComponent content = Component.literal(" ".repeat(image.imageSize.width() / minecraft.font.width(" ")));
 
         return base.append(content)
                 .withStyle(style -> style
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(getTranslateClient(CLICK_TO_OPEN_IMAGE))))
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, OPEN_IMAGE_COMMAND + image.url))
+                .withHoverEvent(new HoverEvent.ShowText(ClientLocaleProvider.Command.clickToOpenImage()))
+                .withClickEvent(new ClickEvent.RunCommand(OPEN_IMAGE_COMMAND + image.url))
         );
     }
 
@@ -197,16 +196,15 @@ public abstract class ChatComponentMixin {
     }
 
     @Inject(
-            method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;ILnet/minecraft/client/GuiMessageTag;Z)V",
-            at = @At(value = "TAIL")
+            method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V",
+            at = @At("TAIL")
     )
-    private void addMessageWithImage(Component message, MessageSignature signature, int addedTime, GuiMessageTag tag, boolean onlyTrimmed, CallbackInfo ci){
-        List<String> componentUrls = discord_minecraft_chat$getComponentUrls(message);
+    private void addMessage(Component chatComponent, MessageSignature headerSignature, GuiMessageTag tag, CallbackInfo ci, @Local GuiMessage guimessage){
+        List<String> componentUrls = discord_minecraft_chat$getComponentUrls(chatComponent);
         if (componentUrls.isEmpty())
             return;
 
-        GuiMessage guimessage = allMessages.get(0);
-        GuiMessage.Line bottomLine = trimmedMessages.get(0);
+        GuiMessage.Line bottomLine = trimmedMessages.getFirst();
         Map<String, GuiMessage.Line> urlToLineObject = discord_minecraft_chat$buildUrlToLineMap(guimessage);
 
         loadImagesParallel(componentUrls).thenAccept(loadedImages -> {
@@ -246,60 +244,57 @@ public abstract class ChatComponentMixin {
                     trimmedMessages.add(insertIndex, new GuiMessage.Line(guimessage.addedTime(), imageSequence, i == 0 ? imageTag : tag, true));
 
                 for (int i = 0; i < linesCount; i++)
-                    allMessages.add(allMessagesInsertIndex, new GuiMessage(guimessage.addedTime(), imageComponent, signature, i == 0 ? imageTag : tag));
+                    allMessages.add(allMessagesInsertIndex, new GuiMessage(guimessage.addedTime(), imageComponent, headerSignature, i == 0 ? imageTag : tag));
                 allMessagesInsertIndex += linesCount;
             }
         });
     }
 
-    @ModifyConstant(
-            method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;ILnet/minecraft/client/GuiMessageTag;Z)V",
-            constant = @Constant(intValue = 100),
-            require = 0
-    )
-    private int modifyAddMessageMessageLimit(int original){
+    @ModifyConstant(method = "addMessageToQueue", constant = @Constant(intValue = 100), require = 0)
+    private int modifyAddMessageToQueueMessageLimit(int original) {
         return ConfigProvider.getConfig().maxChatHistory();
     }
 
-    @Inject(
-            method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;ILnet/minecraft/client/GuiMessageTag;Z)V",
+    @ModifyConstant(method = "addMessageToDisplayQueue", constant = @Constant(intValue = 100), require = 0)
+    private int modifyAddMessageToDisplayQueueMessageLimit(int original) {
+        return ConfigProvider.getConfig().maxChatHistory();
+    }
+
+    @Inject(method = "addMessageToQueue",
             at = @At(
                     value = "INVOKE",
                     target = "Ljava/util/List;add(ILjava/lang/Object;)V",
-                    ordinal = 0,
+                    shift = At.Shift.AFTER
+            )
+    )
+    private void removeOldFromAllMessages(GuiMessage message, CallbackInfo ci) {
+        while(allMessages.size() > ConfigProvider.getConfig().maxChatHistory()) {
+            int parentAddedTime = allMessages.getLast().addedTime();
+
+            do allMessages.removeLast();
+            while (!allMessages.isEmpty() && allMessages.getLast().addedTime() == parentAddedTime);
+        }
+    }
+
+    @Inject(method = "addMessageToDisplayQueue",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Ljava/util/List;add(ILjava/lang/Object;)V",
                     shift = At.Shift.BY,
                     by = 2
             )
     )
-    private void removeOldFromTrimmedMessages(Component message, MessageSignature signature, int addedTime, GuiMessageTag tag, boolean onlyTrimmed, CallbackInfo ci) {
+    private void removeOldFromTrimmedMessages(GuiMessage message, CallbackInfo ci) {
         while(trimmedMessages.size() > ConfigProvider.getConfig().maxChatHistory()) {
-            int parentAddedTime = trimmedMessages.get(trimmedMessages.size() - 1).addedTime();
+            int parentAddedTime = trimmedMessages.getLast().addedTime();
 
-            do trimmedMessages.remove(trimmedMessages.size() - 1);
-            while (!trimmedMessages.isEmpty() && trimmedMessages.get(trimmedMessages.size() - 1).addedTime() == parentAddedTime);
-        }
-    }
-
-    @Inject(
-            method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;ILnet/minecraft/client/GuiMessageTag;Z)V",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Ljava/util/List;add(ILjava/lang/Object;)V",
-                    ordinal = 1,
-                    shift = At.Shift.AFTER
-            )
-    )
-    private void removeOldFromAllMessages(Component message, MessageSignature signature, int addedTime, GuiMessageTag tag, boolean onlyTrimmed, CallbackInfo ci) {
-        while(allMessages.size() > ConfigProvider.getConfig().maxChatHistory()) {
-            int parentAddedTime = allMessages.get(allMessages.size() - 1).addedTime();
-
-            do allMessages.remove(allMessages.size() - 1);
-            while (!allMessages.isEmpty() && allMessages.get(allMessages.size() - 1).addedTime() == parentAddedTime);
+            do trimmedMessages.removeLast();
+            while (!trimmedMessages.isEmpty() && trimmedMessages.getLast().addedTime() == parentAddedTime);
         }
     }
 
     @Inject(method = "render", at = @At("TAIL"))
-    private void render(GuiGraphics graphics, int currentTime, int mouseX, int mouseY, CallbackInfo ci){
+    private void render(GuiGraphics graphics, int tickCount, int mouseX, int mouseY, boolean focused, CallbackInfo ci){
         if (IMAGE_CACHE.isEmpty())
             return;
 
@@ -310,9 +305,9 @@ public abstract class ChatComponentMixin {
         int chatTopYWithMargin = chatTopY - Mth.ceil(MAX_HEIGHT);
         boolean isChatFocused = isChatFocused();
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(4.0F, 0.0F, 50.0F);
-        graphics.pose().scale(chatScale, chatScale, 1.0f);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(4.0F, 0.0F);
+        graphics.pose().scale(chatScale, chatScale);
 
         for (int i = 0; i + chatScrollbarPos < trimmedMessages.size(); ++i) {
             int messageY = chatBottomY - i * lineHeight;
@@ -320,7 +315,7 @@ public abstract class ChatComponentMixin {
                 break;
 
             GuiMessage.Line line = trimmedMessages.get(i + chatScrollbarPos);
-            if (currentTime - line.addedTime() >= 200 && !isChatFocused)
+            if (tickCount - line.addedTime() >= 200 && !isChatFocused)
                 continue;
             if (!discord_minecraft_chat$isImageTag(line.tag()))
                 continue;
@@ -357,7 +352,7 @@ public abstract class ChatComponentMixin {
             if (endY > chatBottomY)
                 visibleHeight -= Math.abs(endY - chatBottomY);
 
-            graphics.blit(resourceLocation,
+            graphics.blit(RenderPipelines.GUI_TEXTURED, resourceLocation,
                     startX, startY,               // x, y
                     0, startV,                    // u, v
                     imageWidth, visibleHeight,    // size on screen
@@ -365,7 +360,7 @@ public abstract class ChatComponentMixin {
             );
 
             if (abstractImage.isSpoilerAndNotOpened()) {
-                Component spoilerText = Component.literal(getTranslateClient(SPOILER))
+                Component spoilerText = ClientLocaleProvider.spoiler()
                         .setStyle(Style.EMPTY.withBold(true));
                 float maxScale = 1.5f;
                 float scaleX = (imageWidth / MAX_WIDTH) * maxScale;
@@ -382,22 +377,22 @@ public abstract class ChatComponentMixin {
                     int textX = centerX - (int)(originalTextWidth * scale / 2);
                     int textY = fullCenterY - (int)(originalTextHeight * scale / 2);
 
-                    graphics.pose().pushPose();
-                    graphics.pose().translate(textX, textY, 0);
-                    graphics.pose().scale(scale, scale, 1.0f);
+                    graphics.pose().pushMatrix();
+                    graphics.pose().translate(textX, textY);
+                    graphics.pose().scale(scale, scale);
 
                     graphics.drawString(minecraft.font,
                             spoilerText,
                             0, 0,
-                            0xFFFFFF,
+                            ARGB.color(0xFFFFFF, -1),
                             true
                     );
 
-                    graphics.pose().popPose();
+                    graphics.pose().popMatrix();
                 }
             }
         }
 
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 }

@@ -6,6 +6,7 @@ import com.denisnumb.discord_chat_mod.chat_images.ImageStorage;
 import com.denisnumb.discord_chat_mod.discord.chat_style.MessageType;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils;
+import com.denisnumb.discord_chat_mod.locale.ClientLocaleProvider;
 import com.denisnumb.discord_chat_mod.network.BigPacketsTransceiver;
 import com.denisnumb.discord_chat_mod.network.PlatformPacketDistributor;
 import com.denisnumb.discord_chat_mod.network.image.model.ImagePartPacketPayload;
@@ -17,7 +18,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
@@ -30,16 +30,12 @@ import java.util.function.Consumer;
 
 import static com.denisnumb.discord_chat_mod.ColorUtils.Color.CHAT_LINK_COLOR;
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.isDiscordConnected;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslate;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslateClient;
 import static com.denisnumb.discord_chat_mod.MinecraftUtils.*;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
 import static com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils.LOCAL_RESOURCE_PREFIX;
 import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.*;
 import static com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry.getAllContexts;
 import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.*;
 import static com.denisnumb.discord_chat_mod.chat_style.Parameters.*;
-import static com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.*;
 
 public class ImageTransceiver {
     private static final Gson gson = new GsonBuilder()
@@ -53,20 +49,19 @@ public class ImageTransceiver {
         long currentTime = System.currentTimeMillis();
 
         if (currentTime - lastImageSendTime < 2000) {
-            MinecraftUtils.showTitleBarMessage(Component.literal(
-                    getTranslateClient(IMAGE_SEND_COOLDOWN)
-            ).setStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW)));
+            MinecraftUtils.showTitleBarMessage(ClientLocaleProvider.SendImage.cooldown()
+                    .withColor(ChatFormatting.YELLOW.getColor()));
             return;
         }
 
-        MinecraftUtils.showTitleBarMessage(Component.literal(getTranslateClient(SENDING_IMAGE)));
+        MinecraftUtils.showTitleBarMessage(ClientLocaleProvider.SendImage.sending());
         networkPool.execute(() -> {
             try {
                 byte[] data = gson.toJson(payload).getBytes(StandardCharsets.UTF_8);
                 lastImageSendTime = currentTime;
 
                 BigPacketsTransceiver.send(data, (partIndex, totalParts, part) ->
-                        PlatformPacketDistributor.sendToServer(new ImagePartPacketServer(currentTime, partIndex, totalParts, part))
+                        PlatformPacketDistributor.sendToServer(new ImagePartPacket(currentTime, partIndex, totalParts, part))
                 );
             } catch (Exception e) {
                 sendErrorMessageToPlayer(fromPlayer, e.getMessage());
@@ -74,21 +69,21 @@ public class ImageTransceiver {
         });
     }
 
-    public static void receivePartClientSide(ImagePartPacketClient packet) {
+    public static void receivePartClientSide(ImagePartPacket packet) {
         receivePartCommon(packet, ImageTransceiver::handleReceivedImageClient);
     }
 
-    public static void receivePartServerSide(ImagePartPacketServer packet, ServerPlayer fromPlayer) {
+    public static void receivePartServerSide(ImagePartPacket packet, ServerPlayer fromPlayer) {
         receivePartCommon(packet, rawData -> handleReceivedImageServer(rawData, fromPlayer));
     }
 
-    private static void receivePartCommon(BasePartPacket packet, Consumer<byte[]> onComplete) {
+    private static void receivePartCommon(ImagePartPacket packet, Consumer<byte[]> onComplete) {
         BigPacketsTransceiver.receivePart(
                 receivedParts,
-                packet.sendTime,
-                packet.partIndex,
-                packet.totalParts,
-                packet.data
+                packet.imageId(),
+                packet.partIndex(),
+                packet.totalParts(),
+                packet.data()
         ).ifPresent(rawData -> networkPool.execute(() -> onComplete.accept(rawData)));
     }
 
@@ -180,7 +175,7 @@ public class ImageTransceiver {
                 for (ServerPlayer player : allRecipients) {
                     try {
                         BigPacketsTransceiver.send(data, (partIndex, totalParts, part) ->
-                                PlatformPacketDistributor.sendToPlayer(player, new ImagePartPacketClient(currentTime, partIndex, totalParts, part))
+                                PlatformPacketDistributor.sendToPlayer(player, new ImagePartPacket(currentTime, partIndex, totalParts, part))
                         );
                     } catch (Exception ignored) {}
                 }
@@ -222,7 +217,6 @@ public class ImageTransceiver {
     }
 
     private static void sendErrorMessageToPlayer(Player player, String errorMessage) {
-        String message = String.format(getTranslate(SEND_IMAGE_ERROR_WITH_REASON), errorMessage);
-        player.displayClientMessage(Component.literal(message).withStyle(ChatFormatting.RED), false);
+        player.displayClientMessage(ClientLocaleProvider.SendImage.Error.send(errorMessage).withStyle(ChatFormatting.RED), false);
     }
 }
