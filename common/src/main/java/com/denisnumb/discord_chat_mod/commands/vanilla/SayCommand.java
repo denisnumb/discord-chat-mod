@@ -12,18 +12,16 @@ import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.PlayerChatMessage;
-
 import java.util.Map;
 
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.ProcessChatMessageResult;
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.processChatMessage;
-import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.mergeMaps;
+import static com.denisnumb.discord_chat_mod.utils.MinecraftUtils.processChatMessage;
+import static com.denisnumb.discord_chat_mod.utils.MinecraftUtils.ProcessChatMessageResult;
+import static com.denisnumb.discord_chat_mod.utils.JavaUtils.mergeMaps;
 import static com.denisnumb.discord_chat_mod.chat_style.CustomChatTypeRegistry.buildBound;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.MESSAGE;
 import static com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry.getAllContexts;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.handleDiscord;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.sendMessageFromServer;
+import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.*;
 import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.*;
+import static com.denisnumb.discord_chat_mod.chat_style.Parameters.*;
 
 public class SayCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher){

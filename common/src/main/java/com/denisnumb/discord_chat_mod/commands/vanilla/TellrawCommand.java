@@ -1,6 +1,6 @@
 package com.denisnumb.discord_chat_mod.commands.vanilla;
 
-import com.denisnumb.discord_chat_mod.EmojiUtils;
+import com.denisnumb.discord_chat_mod.utils.EmojiUtils;
 import com.denisnumb.discord_chat_mod.discord.chat_style.MessageType;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.mojang.brigadier.CommandDispatcher;
@@ -21,11 +21,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.getPlayerListBySelector;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.MESSAGE;
+import static com.denisnumb.discord_chat_mod.utils.MinecraftUtils.getPlayerListBySelector;
 import static com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry.getAllContexts;
 import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.*;
 import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.getDiscordMessageComponents;
+import static com.denisnumb.discord_chat_mod.chat_style.Parameters.MESSAGE;
 
 public class TellrawCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context){
@@ -33,7 +33,7 @@ public class TellrawCommand {
                 Commands.literal("tellraw")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("message", ComponentArgument.textComponent())
+                                .then(Commands.argument("message", ComponentArgument.textComponent(context))
                                         .executes(ctx -> {
                                             Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
                                             Component message = ComponentArgument.getComponent(ctx, "message");
