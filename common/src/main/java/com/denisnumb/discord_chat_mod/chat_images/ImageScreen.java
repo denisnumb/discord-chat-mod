@@ -1,14 +1,11 @@
 package com.denisnumb.discord_chat_mod.chat_images;
 
 import com.denisnumb.discord_chat_mod.chat_images.model.AbstractImage;
-import com.denisnumb.discord_chat_mod.chat_images.model.AnimatedImage;
-import com.denisnumb.discord_chat_mod.chat_images.model.Image;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
 public class ImageScreen extends Screen {
@@ -34,9 +31,7 @@ public class ImageScreen extends Screen {
     public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         super.render(graphics, mouseX, mouseY, partialTicks);
 
-        RenderSystem.disableDepthTest();
         graphics.fill(0, 0, this.width, this.height, 0x88000000);
-        RenderSystem.enableDepthTest();
 
         int maxWidth = (int) (this.width * 0.7);
         int maxHeight = (int) (this.height * 0.7);
@@ -47,11 +42,7 @@ public class ImageScreen extends Screen {
         centerX = (this.width - renderWidth) / 2;
         centerY = (this.height - renderHeight) / 2;
 
-        ResourceLocation resourceLocation = image instanceof AnimatedImage gif
-                ? gif.getCurrentFrame()
-                : ((Image) image).resourceLocation;
-
-        graphics.blit(resourceLocation,
+        graphics.blit(RenderPipelines.GUI_TEXTURED, image.getRenderFrame(),
                 centerX, centerY,
                 0, 0,
                 renderWidth, renderHeight,
