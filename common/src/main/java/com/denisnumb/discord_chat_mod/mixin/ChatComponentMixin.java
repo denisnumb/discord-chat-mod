@@ -325,11 +325,9 @@ public abstract class ChatComponentMixin {
             if (abstractImage == null)
                 continue;
 
-            ResourceLocation resourceLocation = abstractImage.isSpoilerAndNotOpened()
-                    ? abstractImage.spoilerResourceLocation
-                    : abstractImage instanceof AnimatedImage gif
-                    ? gif.getCurrentFrame()
-                    : ((Image) abstractImage).resourceLocation;
+            Identifier resourceLocation = abstractImage.isSpoilerAndNotOpened()
+                    ? abstractImage.spoilerIdentifier
+                    : abstractImage.getRenderFrame();
 
             ImageSize imageSize = abstractImage.imageSize;
             int imageWidth = imageSize.width();
