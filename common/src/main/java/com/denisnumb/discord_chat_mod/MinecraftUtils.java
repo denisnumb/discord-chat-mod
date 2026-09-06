@@ -255,7 +255,7 @@ public class MinecraftUtils {
 
     public static MutableComponent buildGradientComponent(String text, int[] gradientColors) {
         if (gradientColors.length == 1){
-            return Component.literal(text).withStyle(s -> s.withColor(gradientColors[0]));
+            return Component.literal(text).withColor(gradientColors[0]);
         }
 
         MutableComponent result = Component.empty();
@@ -265,7 +265,7 @@ public class MinecraftUtils {
         }
 
         if (length == 1) {
-            return result.append(Component.literal(text).withStyle(s -> s.withColor(gradientColors[0])));
+            return result.append(Component.literal(text).withColor(gradientColors[0]));
         }
 
         int segments = gradientColors.length - 1;
@@ -279,7 +279,7 @@ public class MinecraftUtils {
             double t = (double) index / (length - 1);
 
             int color = ColorUtils.interpolateGradient(gradientColors, segments, t);
-            result.append(Component.literal(ch).withStyle(s -> s.withColor(color)));
+            result.append(Component.literal(ch).withColor(color));
 
             i += charCount;
             index++;
@@ -292,14 +292,14 @@ public class MinecraftUtils {
         Minecraft.getInstance().gui.setOverlayMessage(message, false);
     }
 
-    public static void logErrorToServer(String message) {
-        LOGGER.error(message);
+    public static void logErrorToServer(Component message) {
+        LOGGER.error(message.getString());
         if (ConfigProvider.getConfig().isLoggingDiscordErrorsToServerChatEnabled())
             sendSystemMessageToPlayersBySelector(buildLogMessageComponent(message, ChatFormatting.RED.getColor()), ConfigProvider.getConfig().discordErrorsChatPlayerSelector());
     }
 
-    public static void logWarnToServer(String message) {
-        LOGGER.warn(message);
+    public static void logWarnToServer(Component message) {
+        LOGGER.warn(message.getString());
         if (ConfigProvider.getConfig().isLoggingDiscordErrorsToServerChatEnabled())
             sendSystemMessageToPlayersBySelector(buildLogMessageComponent(message, ChatFormatting.YELLOW.getColor()), ConfigProvider.getConfig().discordErrorsChatPlayerSelector());
     }
@@ -322,11 +322,11 @@ public class MinecraftUtils {
         return new String[0];
     }
 
-    private static Component buildLogMessageComponent(String message, int color) {
+    private static Component buildLogMessageComponent(Component message, int color) {
         return Component.empty()
                 .append(Component.literal("[discord_chat_mod] ")
                         .withStyle(style -> style.withBold(true))
                 )
-                .append(Component.literal(message)).setStyle(Style.EMPTY.withColor(color));
+                .append(message).withColor(color);
     }
 }
