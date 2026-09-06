@@ -25,8 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.regex.Matcher;
 
-import static com.denisnumb.discord_chat_mod.EmojiUtils.EMOJI_PATTERN;
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.subFormattedCharSequence;
+import static com.denisnumb.discord_chat_mod.utils.EmojiUtils.EMOJI_PATTERN;
+import static com.denisnumb.discord_chat_mod.utils.MinecraftUtils.subFormattedCharSequence;
 
 @Mixin(GuiGraphics.class)
 public abstract class GuiGraphicsMixin {
