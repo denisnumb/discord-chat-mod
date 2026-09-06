@@ -19,9 +19,9 @@ import java.util.List;
 import java.util.Map;
 
 
-import static com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.*;
+public final class DiscordMentionsTransceiver {
+    private DiscordMentionsTransceiver() {}
 
-public class DiscordMentionsTransceiver {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<Long, ArrayList<byte[]>> receivedParts = new HashMap<>();
     private static final Gson gson = new Gson();
@@ -54,10 +54,10 @@ public class DiscordMentionsTransceiver {
     public static void receiveDiscordMentionsPart(DiscordMentionsPartPacket packet) {
         BigPacketsTransceiver.receivePart(
                 receivedParts,
-                packet.sendTime,
-                packet.partIndex,
-                packet.totalParts,
-                packet.data
+                packet.sendTime(),
+                packet.partIndex(),
+                packet.totalParts(),
+                packet.data()
         ).ifPresent(bytes -> ChannelMembersProvider.CLIENT_MEMBER_CACHE = gson.fromJson(new String(bytes, StandardCharsets.UTF_8), gsonType));
     }
 }

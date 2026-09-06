@@ -6,7 +6,9 @@ import static com.denisnumb.discord_chat_mod.config.ConfigComments.PROXY_HOSTNAM
 import static com.denisnumb.discord_chat_mod.config.ConfigComments.PROXY_USER_COMMENT;
 import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 
-public class DiscordProxyConfig {
+public final class DiscordProxyConfig {
+    private DiscordProxyConfig() {}
+
     public static String proxyHostname;
     public static int proxyPort;
     public static String proxyUser;

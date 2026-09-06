@@ -17,7 +17,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Objects;
 
-public class DeathMessageUtils {
+public final class DeathMessageUtils {
+    private DeathMessageUtils() {}
+
     private static final Style INTENTIONAL_GAME_DESIGN_STYLE = Style.EMPTY
             .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://bugs.mojang.com/browse/MCPE-28723"))
             .withHoverEvent(new HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("MCPE-28723")));

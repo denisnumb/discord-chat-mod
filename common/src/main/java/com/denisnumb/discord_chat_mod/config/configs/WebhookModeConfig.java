@@ -5,7 +5,9 @@ import com.electronwill.nightconfig.core.CommentedConfig;
 import static com.denisnumb.discord_chat_mod.config.ConfigComments.*;
 import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 
-public class WebhookModeConfig {
+public final class WebhookModeConfig {
+    private WebhookModeConfig() {}
+
     public static boolean enableWebhookMode;
     public static String webhookServerName;
     public static String webhookServerAvatarUrl;

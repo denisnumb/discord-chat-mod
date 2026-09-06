@@ -2,7 +2,9 @@ package com.denisnumb.discord_chat_mod.network;
 
 import net.minecraft.server.level.ServerPlayer;
 
-public class PlatformPacketDistributor {
+public final class PlatformPacketDistributor {
+    private PlatformPacketDistributor() {}
+
     private static IPlatformPacketDistributor impl;
 
     public static void setHandler(IPlatformPacketDistributor handler) {
