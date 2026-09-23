@@ -21,7 +21,8 @@ public final class ImageUtils {
     private ImageUtils() {}
 
     public static final String SPOILER_PREFIX = "/SPOILER_";
-    public static final String LOCAL_RESOURCE_PREFIX = "localResource://";
+    public static final String SPOILER_QUERY_PARAM = "spoiler=1";
+    public static final String LOCAL_RESOURCE_PREFIX = "https://localResource/";
 
     public static boolean isGifPlatformUrl(String url) {
         return isTenorGifUrl(url) || isGiphyGifUrl(url);
@@ -126,8 +127,27 @@ public final class ImageUtils {
         return imageUrl.startsWith(LOCAL_RESOURCE_PREFIX);
     }
 
-    public static boolean isSpoilerImageUrl(String imageUrl){
-        return imageUrl.contains(SPOILER_PREFIX);
+    public static boolean isSpoilerImageUrl(String imageUrl) {
+        return imageUrl.contains(SPOILER_PREFIX) || hasSpoilerQueryParam(imageUrl);
+    }
+
+    private static boolean hasSpoilerQueryParam(String imageUrl) {
+        int queryStart = imageUrl.indexOf('?');
+        if (queryStart == -1) {
+            return false;
+        }
+
+        String query = imageUrl.substring(queryStart + 1);
+        for (String param : query.split("&")) {
+            if (param.equals(SPOILER_QUERY_PARAM)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static String addSpoilerQueryParam(String imageUrl) {
+        return imageUrl + (imageUrl.contains("?") ? "&" : "?") + SPOILER_QUERY_PARAM;
     }
 
     public static ImageSize getImageScaledSize(int width, int height){
@@ -180,8 +200,8 @@ public final class ImageUtils {
                 srcX = Math.min(srcX, width - 1);
                 srcY = Math.min(srcY, height - 1);
 
-                int color = image.getPixelRGBA(srcX, srcY);
-                small.setPixelRGBA(x, y, color);
+                int color = image.getPixel(srcX, srcY);
+                small.setPixel(x, y, color);
             }
         }
 
@@ -193,8 +213,8 @@ public final class ImageUtils {
                 srcX = Math.min(srcX, small.getWidth() - 1);
                 srcY = Math.min(srcY, small.getHeight() - 1);
 
-                int color = small.getPixelRGBA(srcX, srcY);
-                image.setPixelRGBA(x, y, color);
+                int color = small.getPixel(srcX, srcY);
+                image.setPixel(x, y, color);
             }
         }
 
@@ -226,9 +246,9 @@ public final class ImageUtils {
                 if (px < 0 || px >= width || py < 0 || py >= height)
                     continue;
 
-                int baseColor = image.getPixelRGBA(px, py);
+                int baseColor = image.getPixel(px, py);
                 int blended = blendARGB(baseColor, overlayColor);
-                image.setPixelRGBA(px, py, blended);
+                image.setPixel(px, py, blended);
             }
         }
     }
