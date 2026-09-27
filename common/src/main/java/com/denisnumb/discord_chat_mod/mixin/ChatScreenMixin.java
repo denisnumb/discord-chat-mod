@@ -1,5 +1,6 @@
 package com.denisnumb.discord_chat_mod.mixin;
 
+import com.denisnumb.discord_chat_mod.config.configs.ClientConfig;
 import com.denisnumb.discord_chat_mod.utils.MinecraftUtils;
 import com.denisnumb.discord_chat_mod.chat_images.ImageScreen;
 import com.denisnumb.discord_chat_mod.chat_images.ImageSendScreen;
@@ -8,13 +9,12 @@ import com.denisnumb.discord_chat_mod.chat_images.clipboard.ClipboardImageUtils;
 import com.denisnumb.discord_chat_mod.chat_images.model.AbstractImage;
 import com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils;
 import com.denisnumb.discord_chat_mod.chat_images.widgets.AttachImageWidget;
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
-import com.denisnumb.discord_chat_mod.config.IConfigProvider;
 import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
@@ -51,8 +51,7 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void onInit(CallbackInfo ci) {
-        IConfigProvider config = ConfigProvider.getConfig();
-        if (!config.isAttachImageButtonEnabled() || config.isEmojifulCompatibilityEnabled()){
+        if (!ClientConfig.ENABLE_ATTACH_IMAGE_BUTTON.get() || ClientConfig.EMOJIFUL_COMPATIBILITY.get()){
             return;
         }
 
@@ -72,8 +71,8 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void onKeyPressed(int key, int scancode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
-        if (!Screen.isPaste(key) || !ConfigProvider.getConfig().isClipboardImagePasteEnabled())
+    private void onKeyPressed(KeyEvent keyEvent, CallbackInfoReturnable<Boolean> cir) {
+        if (!keyEvent.isPaste() || !ClientConfig.ENABLE_CLIPBOARD_IMAGE_PASTE.get())
             return;
 
         try {
