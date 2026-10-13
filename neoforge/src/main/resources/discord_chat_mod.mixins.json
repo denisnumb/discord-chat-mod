@@ -17,12 +17,16 @@
     "ChatComponentAccessor",
     "ChatScreenMixin",
     "MinecraftMixin",
+    "ARGBMixin",
     "CommandSuggestionsMixin",
     "GuiGraphicsMixin",
     "IntegratedServerMixin",
     "ScreenMixin",
     "SuggestionsListAccessorMixin",
-    "ClientPacketListenerMixin"
+    "ClientPacketListenerMixin",
+    "StringSplitterMixin",
+    "PreparedTextBuilderMixin",
+    "GuiMessageLineMixin"
   ],
   "injectors": {
     "defaultRequire": 1
