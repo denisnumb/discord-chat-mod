@@ -28,7 +28,9 @@
     "SuggestionsListAccessorMixin",
     "ScreenshotMixin",
     "ClientPacketListenerMixin",
-    "StringSplitterMixin"
+    "StringSplitterMixin",
+    "PreparedTextBuilderMixin",
+    "GuiMessageLineMixin"
   ],
   "injectors": {
     "defaultRequire": 1
