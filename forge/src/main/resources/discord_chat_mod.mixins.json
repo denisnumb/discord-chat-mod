@@ -6,7 +6,6 @@
   "mixins": [
     "PerformCommandMixin",
     "chat_style.ServerGamePacketListenerImplMixin",
-    "chat_style.CombatTrackerAccessorMixin",
     "chat_style.TamableAnimalMixin",
     "chat_style.ServerPlayerMixin",
     "chat_style.MappedRegistryMixin",
