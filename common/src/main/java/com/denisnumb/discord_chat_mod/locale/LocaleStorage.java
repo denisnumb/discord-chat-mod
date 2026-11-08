@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.lang.reflect.Type;
@@ -21,16 +22,18 @@ import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 public final class LocaleStorage {
     private LocaleStorage() {}
 
+    private static final Pattern UNSUPPORTED_FORMAT = Pattern.compile("%(\\d+\\$)?[\\d.]*[df]");
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type TYPE = new TypeToken<Map<String, String>>(){}.getType();
     private static final Map<String, String> LANGUAGE_DATA = new HashMap<>();
     private static final String CACHE_DIR_NAME = "locale_cache";
-    private static final String BASE_GITHUB_URL = "https://raw.githubusercontent.com/denisnumb/discord-chat-mod/1.21.1/data/minecraft_locales/";
+    private static final String BASE_GITHUB_URL = "https://raw.githubusercontent.com/denisnumb/discord-chat-mod/1.21.8/data/minecraft_locales/";
 
     public interface LocaleLoader {
         void loadLocalization();
@@ -52,17 +55,8 @@ public final class LocaleStorage {
                 : Language.getInstance().getOrDefault(key);
     }
 
-    public static boolean loadLocaleFromPath(@Nullable Path localePath){
-        try{
-            if (localePath != null && Files.exists(localePath)){
-                addLanguageData(GSON.fromJson(Files.readString(localePath), TYPE));
-                return true;
-            }
-        } catch (Exception e){
-            LOGGER.warn("Failed to load localization {}", localePath);
-        }
-
-        return false;
+    static String getMinecraftTranslate(String key) {
+        return UNSUPPORTED_FORMAT.matcher(getTranslate(key)).replaceAll("%$1s");
     }
 
     public static void loadMinecraftLocale(String locale){
@@ -77,6 +71,39 @@ public final class LocaleStorage {
         } catch (Exception e) {
             LOGGER.warn("Failed to load minecraft localization from {}", url, e);
         }
+    }
+
+    public static void loadLocaleFromResource(@Nullable String localeResourcePath){
+        try{
+            InputStream localeInputStream = getLocaleInputStream(localeResourcePath);
+            if (localeInputStream != null){
+                addLanguageData(GSON.fromJson(new String(localeInputStream.readAllBytes()), TYPE));
+            }
+        } catch (Exception e){
+            LOGGER.warn("Failed to load localization {}", localeResourcePath);
+        }
+    }
+
+    private static boolean loadLocaleFromPath(@Nullable Path localePath){
+        try{
+            if (localePath != null && Files.exists(localePath)){
+                addLanguageData(GSON.fromJson(Files.readString(localePath), TYPE));
+                return true;
+            }
+        } catch (Exception e){
+            LOGGER.warn("Failed to load localization {}", localePath);
+        }
+
+        return false;
+    }
+
+    @Nullable
+    private static InputStream getLocaleInputStream(String pathToLocale) throws IllegalStateException {
+        InputStream input = DiscordChatMod.class.getResourceAsStream(pathToLocale);
+        if (input != null)
+            return input;
+
+        return DiscordChatMod.class.getClassLoader().getResourceAsStream(pathToLocale);
     }
 
     private static void addLanguageData(Map<String, String> languageData){
