@@ -1,7 +1,9 @@
 package com.denisnumb.discord_chat_mod.neoforge.mixin;
 
+import com.denisnumb.discord_chat_mod.config.configs.ClientConfig;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownEditBoxParser;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownToComponentConverter;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import static com.denisnumb.discord_chat_mod.utils.FormattedCharSequenceUtils.subFormattedCharSequence;
-
 
 @Mixin(EditBox.class)
 public abstract class EditBoxMixin {
@@ -42,7 +43,7 @@ public abstract class EditBoxMixin {
             )
     )
     private void prepareMarkdown(GuiGraphics guiGraphics, int i, int j, float f, CallbackInfo ci, @Local String string) {
-        if (!string.isEmpty() && !value.startsWith("/")) {
+        if (ClientConfig.ENABLE_MARKDOWN_PREVIEW.get() && !string.isEmpty() && !value.startsWith("/")) {
             if (!string.equals(discord_chat_mod$lastInput)){
                 discord_chat_mod$lastInput = string;
                 Component markdown = MarkdownToComponentConverter.convertTokens(MarkdownEditBoxParser.parseMarkdown(string));
@@ -56,16 +57,20 @@ public abstract class EditBoxMixin {
         }
     }
 
-    @ModifyArg(
+    @ModifyExpressionValue(
             method = "renderWidget",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I",
+                    target = "Lnet/minecraft/client/gui/components/EditBox;applyFormat(Ljava/lang/String;I)Lnet/minecraft/util/FormattedCharSequence;",
                     ordinal = 0
             ),
             require = 0
     )
     public FormattedCharSequence modifyBeforeCursorDrawString(FormattedCharSequence formattedCharSequence){
+        if (!ClientConfig.ENABLE_MARKDOWN_PREVIEW.get()){
+            return formattedCharSequence;
+        }
+
         String currentInput = this.font.plainSubstrByWidth(this.value.substring(this.displayPos), this.getInnerWidth());
         int stringLenBeforeCursor = this.cursorPos - this.displayPos;
         boolean cursorInBounds = stringLenBeforeCursor >= 0 && stringLenBeforeCursor <= currentInput.length();
@@ -81,12 +86,16 @@ public abstract class EditBoxMixin {
             method = "renderWidget",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I",
+                    target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V",
                     ordinal = 1
             ),
             require = 0
     )
     public FormattedCharSequence modifyAfterCursorDrawString(FormattedCharSequence formattedCharSequence){
+        if (!ClientConfig.ENABLE_MARKDOWN_PREVIEW.get()){
+            return formattedCharSequence;
+        }
+
         String currentInput = this.font.plainSubstrByWidth(this.value.substring(this.displayPos), this.getInnerWidth());
         int stringLenBeforeCursor = this.cursorPos - this.displayPos;
 
