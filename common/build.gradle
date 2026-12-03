@@ -39,7 +39,6 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    failOnNoDiscoveredTests = false
 }
 
 import com.denisnumb.buildtools.FillMissingTranslationsTask

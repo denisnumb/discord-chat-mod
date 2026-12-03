@@ -1,7 +1,6 @@
 import com.denisnumb.buildtools.GenerateBuildConstantsTask
 import com.vanniktech.maven.publish.JavaLibrary
 import com.vanniktech.maven.publish.JavadocJar
-import com.vanniktech.maven.publish.SourcesJar
 
 plugins {
     id 'java-library'
@@ -53,7 +52,7 @@ if (publishingToCentral && !signingConfigured) {
 }
 
 mavenPublishing {
-    configure(new JavaLibrary(new JavadocJar.Javadoc(), new SourcesJar.Sources()))
+    configure(new JavaLibrary(new JavadocJar.Javadoc(), true))
     coordinates(apiGroup, base.archivesName.get(), project.version.toString())
 
     publishToMavenCentral()

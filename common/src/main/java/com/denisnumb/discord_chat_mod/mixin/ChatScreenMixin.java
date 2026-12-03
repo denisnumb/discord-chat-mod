@@ -138,7 +138,7 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    private void onMouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
+    private void onMouseScrolled(double mouseX, double mouseY, double scrollY, CallbackInfoReturnable<Boolean> cir) {
         if (discord_chat_mod$isEmojiPickerVisible() && discord_chat_mod$emojiPicker.mouseScrolled(mouseX, mouseY, scrollY))
             cir.setReturnValue(true);
     }
