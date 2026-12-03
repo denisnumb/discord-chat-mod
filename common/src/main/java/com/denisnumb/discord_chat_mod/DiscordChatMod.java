@@ -77,7 +77,7 @@ public final class DiscordChatMod {
             connectDiscordAsync();
         }
 
-        CustomChatTypeRegistry.registerChatTypes(server.registryAccess().lookupOrThrow(Registries.CHAT_TYPE));
+        CustomChatTypeRegistry.registerChatTypes(server.registryAccess().registryOrThrow(Registries.CHAT_TYPE));
         AccountLinking.onServerStarting(server);
     }
 

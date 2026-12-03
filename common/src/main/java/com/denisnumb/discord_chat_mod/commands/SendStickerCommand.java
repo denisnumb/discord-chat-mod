@@ -17,7 +17,6 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,7 +47,7 @@ public final class SendStickerCommand {
                                         Component messageWithStickerComponent = MinecraftLocaleProvider.sticker(stickerData.originalName())
                                                 .withStyle(style -> style
                                                         .withItalic(true)
-                                                        .withClickEvent(new ClickEvent.OpenUrl(URI.create(stickerData.imageUrl())))
+                                                        .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, stickerData.imageUrl()))
                                         );
 
                                         sendMessageToAllPlayersFromPlayer(player, messageWithStickerComponent);

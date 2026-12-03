@@ -23,7 +23,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -97,7 +96,7 @@ public abstract class CommandSuggestionsMixin {
         if (image == null)
             return;
 
-        Identifier renderFrame = image.getRenderFrame();
+        ResourceLocation renderFrame = image.getRenderFrame();
         if (renderFrame == null)
             return;
 
@@ -108,7 +107,7 @@ public abstract class CommandSuggestionsMixin {
         guiGraphics.fill(boxX, boxY, boxX + boxSize, boxY + boxSize, fillColor);
 
         guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED, renderFrame,
+                renderFrame,
                 boxX + 2, boxY + 2,
                 0, 0,
                 boxSize - 4, boxSize - 4,

@@ -31,7 +31,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 
-import java.net.URI;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -153,7 +152,7 @@ public final class DiscordEvents extends ListenerAdapter {
                 .withColor(0x7A7A7A)
                 .withStyle(style -> style
                         .withItalic(true)
-                        .withHoverEvent(new HoverEvent.ShowText(
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                                 Component.literal(replyAuthor + ": " + preview)))
                 );
     }
@@ -222,7 +221,7 @@ public final class DiscordEvents extends ListenerAdapter {
         Component part = MinecraftLocaleProvider.sticker(sticker.getName())
                 .withStyle(style -> style
                         .withItalic(true)
-                        .withClickEvent(new ClickEvent.OpenUrl(URI.create(sticker.getIconUrl())))
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, sticker.getIconUrl()))
                 );
 
         return Optional.of(wrap(part, ctx));

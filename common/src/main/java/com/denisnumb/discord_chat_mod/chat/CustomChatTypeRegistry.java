@@ -5,7 +5,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,7 +33,7 @@ public final class CustomChatTypeRegistry {
     public static final String TEAM_MSG_COMMAND_OUTGOING_PATH = "team_msg_command_outgoing";
 
     public static void registerChatTypes(Registry<@NotNull ChatType> registry) {
-        CHAT = ResourceKey.create(Registries.CHAT_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, CHAT_PATH));
+        CHAT = ResourceKey.create(Registries.CHAT_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, CHAT_PATH));
         Registry.register(registry, CHAT, buildChatType(CHAT));
 
         SAY_COMMAND = ResourceKey.create(Registries.CHAT_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, SAY_COMMAND_PATH));
@@ -61,10 +61,10 @@ public final class CustomChatTypeRegistry {
             Component sender,
             @Nullable Component originalMessage
     ) {
-        Registry<@NotNull ChatType> registry = registryAccess.lookupOrThrow(Registries.CHAT_TYPE);
+        Registry<@NotNull ChatType> registry = registryAccess.registryOrThrow(Registries.CHAT_TYPE);
 
         return new ChatType.Bound(
-                registry.wrapAsHolder(registry.getValueOrThrow(chatType)),
+                registry.getHolderOrThrow(chatType),
                 sender,
                 originalMessage == null
                         ? Optional.empty()
@@ -73,7 +73,7 @@ public final class CustomChatTypeRegistry {
     }
 
     private static ChatType buildChatType(ResourceKey<@NotNull ChatType> key) {
-        String narrateTranslationKey = key.identifier().getPath().equals(EMOTE_COMMAND_PATH)
+        String narrateTranslationKey = key.location().getPath().equals(EMOTE_COMMAND_PATH)
                 ? "chat.type.emote"
                 : "chat.type.text.narrate";
 

@@ -18,7 +18,7 @@ public class Image extends AbstractImage {
     }
 
     @Override
-    public Identifier getRenderFrame() {
+    public ResourceLocation getRenderFrame() {
         return this.resourceLocation;
     }
 }

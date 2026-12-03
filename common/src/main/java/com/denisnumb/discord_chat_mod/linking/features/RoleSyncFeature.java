@@ -189,7 +189,7 @@ public final class RoleSyncFeature implements AccountLinkListener {
     }
 
     /**
-     * Player groups were changed (tracked by LuckPerms and FTB Ranks)
+     * Player groups were changed (tracked by LuckPerms)
      */
     private static void onGroupsChanged(UUID uuid, Set<String> addedGroups, Set<String> removedGroups) {
         if (!isActive())

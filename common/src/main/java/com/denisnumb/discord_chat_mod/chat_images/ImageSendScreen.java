@@ -16,7 +16,6 @@ import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
@@ -179,7 +178,7 @@ public class ImageSendScreen extends Screen {
         int centerX = (this.width - renderWidth) / 2;
         int centerY = ((this.height - 60) - renderHeight) / 2;
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, image.getRenderFrame(),
+        graphics.blit(image.getRenderFrame(),
                 centerX, centerY, 0, 0,
                 renderWidth, renderHeight,
                 renderWidth, renderHeight

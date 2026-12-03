@@ -25,23 +25,23 @@ public final class ConfigComments {
                      \
 
                      Bot access token\
-                    
+
                      [!] Make sure all Privileged Gateway Intents are enabled on https://discord.com/developers/applications/<your_app_id>/bot\
-                    
+
                      [!] Make sure the bot has the following permissions on the server:\
-                    
+
                      [!] - VIEW_CHANNEL\
-                    
+
                      [!] - MESSAGE_SEND\
-                    
+
                      [!] - MESSAGE_SEND_IN_THREADS\
-                    
+
                      [!] - MESSAGE_EMBED_LINKS\
-                    
+
                      [!] - MESSAGE_ATTACH_FILES\
-                    
+
                      [!] - PIN_MESSAGES\
-                    
+
                      [!] - MESSAGE_HISTORY\
                     """;
 
@@ -109,7 +109,7 @@ public final class ConfigComments {
     public static final String SERVER_LOGS_TO_DISCORD_ENABLED_COMMENT
             = """
              Enable sending server logs to Discord\
-            
+
              [!] When enabling, you must also specify a serverLogsChannelId in the guilds section\
             """;
 
@@ -143,9 +143,9 @@ public final class ConfigComments {
     public static final String COMMAND_LOG_IGNORED_COMMANDS_COMMENT
             = """
              Comma-separated list of root command names to skip (without the leading /).\
-            
+
              Matching is case-insensitive. Example: ["msg", "tell", "w", "help", "list"]\
-            
+
              Leave blank to log every command that passes the permission level filter.\
             """;
 
@@ -189,7 +189,7 @@ public final class ConfigComments {
     public static final String SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_COMMENT
             = """
              Role-specific permission overrides. Replace "ExampleRole" with a role name or role ID.\
-    
+
              You can define multiple sections like this for different roles.\
 
              If a user has several roles listed here, for each command the highest role (by Discord role order) that allows or denies it decides.\
@@ -200,20 +200,20 @@ public final class ConfigComments {
     public static final String SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_ALLOW_COMMENT
             = """
              List of /cmd server commands allowed for this role.\
-    
+
              Use ["*"] to allow all commands, or specify command names like ["ban", "kick"].\
-    
+
              Everything not listed here is denied automatically.\
             """;
 
     public static final String SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_DENY_COMMENT
             = """
              List of /cmd server commands denied for this role.\
-    
+
              Deny takes priority over allow. A command present in both lists will always be denied.\
-    
+
              In most cases this can be left empty, since unlisted commands are already denied.\
-    
+
              Deny is mainly useful to restrict command list when allow = ["*"].\
             """;
 
@@ -358,7 +358,7 @@ public final class ConfigComments {
     public static final String ENABLE_WEBHOOK_MODE_COMMENT
             = """
              If true, server and player messages will be sent in webhook mode.\
-            
+
              [!] The bot must have Manage Webhooks permission\
             """;
 
@@ -525,7 +525,7 @@ public final class ConfigComments {
     public static final String ENABLE_MINECRAFT_CHAT_CUSTOMIZATION_COMMENT = String.format(
             """
              If true, messages in the game chat will be formatted in the formats specified below.\
-            
+
              For each format, you can use dynamic parameters specified in the comment above the parameter.\
 
              Global parameters available for all styles listed below:\
@@ -552,9 +552,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_DISCORD_MESSAGES_STYLE_COMMENT = String.format(
             """
             Style for displaying Discord messages in game chat\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.DiscordMessage.BASE_PARAMETERS),
@@ -564,9 +564,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_MESSAGE_STYLE_COMMENT = String.format(
             """
             Chat message from player\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.PlayerMessage.BASE_PARAMETERS),
@@ -576,9 +576,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_JOINED_STYLE_COMMENT = String.format(
             """
             Player joined the game\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.PlayerJoined.BASE_PARAMETERS),
@@ -588,9 +588,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_LEFT_STYLE_COMMENT = String.format(
             """
             Player left the game\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.PlayerLeft.BASE_PARAMETERS),
@@ -616,9 +616,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_ADVANCEMENT_TASK_STYLE_COMMENT = String.format(
             """
             Player has made the advancement\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.AdvancementTask.BASE_PARAMETERS),
@@ -628,9 +628,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_ADVANCEMENT_GOAL_STYLE_COMMENT = String.format(
             """
             Player has reached the goal\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.AdvancementGoal.BASE_PARAMETERS),
@@ -640,9 +640,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_ADVANCEMENT_CHALLENGE_STYLE_COMMENT = String.format(
             """
             Player has completed the challenge\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.AdvancementChallenge.BASE_PARAMETERS),
@@ -652,9 +652,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_TEAM_MESSAGE_SENT_STYLE_COMMENT = String.format(
             """
             Team message sent by the player\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.TeamMessage.BASE_PARAMETERS),
@@ -664,9 +664,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_TEAM_MESSAGE_RECEIVED_STYLE_COMMENT = String.format(
             """
             Team message received from any player\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.TeamMessage.BASE_PARAMETERS),
@@ -676,9 +676,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_TELL_MESSAGE_SENT_STYLE_COMMENT = String.format(
             """
             Private message sent by the player using /tell or /msg command\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.TellOutgoingMessage.BASE_PARAMETERS),
@@ -688,9 +688,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_TELL_MESSAGE_RECEIVED_STYLE_COMMENT = String.format(
             """
             Private message received from any player who used the /tell or /msg command\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.TellIncomingMessage.BASE_PARAMETERS),
@@ -700,9 +700,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_SAY_COMMAND_STYLE_COMMENT = String.format(
             """
             Chat message from player sent using /say command\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.PlayerMessage.BASE_PARAMETERS),
@@ -712,9 +712,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_ME_COMMAND_STYLE_COMMENT = String.format(
             """
             Chat message from player sent using /me command\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.PlayerMessage.BASE_PARAMETERS),
@@ -750,7 +750,7 @@ public final class ConfigComments {
              \
 
              Chat message from player\
-            
+
              Parameters: %s\
             """,
             PLAYER_AVATAR_URL, PLAYER,
@@ -764,7 +764,7 @@ public final class ConfigComments {
     public static final String DISCORD_PLAYER_MESSAGE_WEBHOOK_STYLE_COMMENT = String.format(
             """
              Chat message from player (if webhook mode is enabled) \
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.PlayerMessage.BASE_PARAMETERS)
@@ -773,7 +773,7 @@ public final class ConfigComments {
     public static final String DISCORD_PLAYER_JOINED_STYLE_COMMENT = String.format(
             """
              Player joined the game\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.PlayerJoined.BASE_PARAMETERS)
@@ -782,7 +782,7 @@ public final class ConfigComments {
     public static final String DISCORD_PLAYER_LEFT_STYLE_COMMENT = String.format(
             """
              Player left the game\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.PlayerLeft.BASE_PARAMETERS)
@@ -809,7 +809,7 @@ public final class ConfigComments {
     public static final String DISCORD_PLAYER_ADVANCEMENT_TASK_STYLE_COMMENT = String.format(
             """
              Player has made the advancement\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.AdvancementTask.BASE_PARAMETERS)
@@ -818,7 +818,7 @@ public final class ConfigComments {
     public static final String DISCORD_PLAYER_ADVANCEMENT_GOAL_STYLE_COMMENT = String.format(
             """
              Player has reached the goal\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.AdvancementGoal.BASE_PARAMETERS)
@@ -827,7 +827,7 @@ public final class ConfigComments {
     public static final String DISCORD_PLAYER_ADVANCEMENT_CHALLENGE_STYLE_COMMENT = String.format(
             """
              Player has completed the challenge\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.AdvancementChallenge.BASE_PARAMETERS)
@@ -836,7 +836,7 @@ public final class ConfigComments {
     public static final String DISCORD_SAY_COMMAND_STYLE_COMMENT = String.format(
             """
              Chat message from player sent using /say command\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.PlayerMessage.BASE_PARAMETERS)
@@ -845,7 +845,7 @@ public final class ConfigComments {
     public static final String DISCORD_ME_COMMAND_STYLE_COMMENT = String.format(
             """
              Chat message from player sent using /me command\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.PlayerMessage.BASE_PARAMETERS)
@@ -854,7 +854,7 @@ public final class ConfigComments {
     public static final String DISCORD_ME_COMMAND_WEBHOOK_STYLE_COMMENT = String.format(
             """
              Chat message from player sent using /me command (if webhook mode is enabled)\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.PlayerMessage.BASE_PARAMETERS)
@@ -881,7 +881,7 @@ public final class ConfigComments {
     public static final String DISCORD_IMAGE_MESSAGE_STYLE_COMMENT = String.format(
             """
              Image from player\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.ImageMessage.BASE_PARAMETERS)
@@ -890,7 +890,7 @@ public final class ConfigComments {
     public static final String DISCORD_IMAGE_MESSAGE_WEBHOOK_STYLE_COMMENT = String.format(
             """
              Image from player (if webhook mode is enabled)\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.ImageMessage.BASE_PARAMETERS)
@@ -910,7 +910,7 @@ public final class ConfigComments {
     public static final String DISCORD_SERVER_STARTED_MESSAGE_STYLE_COMMENT = String.format(
             """
              Server started message\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.ServerStarted.BASE_PARAMETERS)
@@ -919,7 +919,7 @@ public final class ConfigComments {
     public static final String DISCORD_LOCAL_SERVER_STARTED_MESSAGE_STYLE_COMMENT = String.format(
             """
              Local server started message\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.LocalServerStated.BASE_PARAMETERS)
@@ -928,7 +928,7 @@ public final class ConfigComments {
     public static final String DISCORD_SERVER_CLOSED_MESSAGE_STYLE_COMMENT = String.format(
             """
              Server closed message\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.ServerClosed.BASE_PARAMETERS)
@@ -937,7 +937,7 @@ public final class ConfigComments {
     public static final String DISCORD_PINNED_STATUS_MESSAGE_SERVER_UNAVAILABLE_STYLE_COMMENT = String.format(
             """
              Pinned server status message when server is unavailable\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.PinnedStatusUnavailable.BASE_PARAMETERS)
@@ -946,7 +946,7 @@ public final class ConfigComments {
     public static final String DISCORD_PINNED_STATUS_MESSAGE_SERVER_AVAILABLE_STYLE_COMMENT = String.format(
             """
              Pinned server status message when server is available but there are no players\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.PinnedStatusAvailable.BASE_PARAMETERS)
@@ -960,7 +960,7 @@ public final class ConfigComments {
     public static final String DISCORD_PINNED_STATUS_MESSAGE_PLAYER_LIST_NICKNAME_STYLE_COMMENT = String.format(
             """
              Style of a single nickname in the %s parameter of a pinned status message\
-            
+
              Parameters: %s (counter can be used to number players in order)\
             """,
             PLAYER_LIST,
@@ -970,7 +970,7 @@ public final class ConfigComments {
     public static final String DISCORD_PINNED_STATUS_MESSAGE_STYLE_COMMENT = String.format(
             """
              Pinned server status message when there are players on the server\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.PinnedStatusOnlinePlayers.BASE_PARAMETERS)
@@ -979,7 +979,7 @@ public final class ConfigComments {
     public static final String DISCORD_GUILD_FORWARDED_MESSAGE_WEBHOOK_USERNAME_STYLE_COMMENT = String.format(
             """
              The webhook username displayed in Discord when forwarding a message from another guild\
-            
+
              Parameters: %s\
             """,
             joinParameters(TemplateTypes.GuildForwardedMessageWebhookUsername.BASE_PARAMETERS)
@@ -988,7 +988,7 @@ public final class ConfigComments {
     public static final String DISCORD_GUILD_FORWARDED_MESSAGE_STYLE_COMMENT = String.format(
             """
               Style of a message forwarded from another guild\
-             
+
               Parameters: %s\
              """,
             joinParameters(TemplateTypes.GuildForwardedMessage.BASE_PARAMETERS)
@@ -1011,19 +1011,19 @@ public final class ConfigComments {
 
     public static final String EMOJIFUL_COMPATIBILITY_COMMENT = """
                      Can be set to "true" for correct compatibility with the Emojiful mod. Enabling this option:\
-                    
+
                      1) Disables Discord Chat Mod's emoji suggestions to avoid conflicts with Emojiful\
-                    
+
                      2) Disables Discord Chat Mod's rendering of custom Discord Emoji\
-                    
+
                      3) Convert emoji sent from Discord to their names. For example, "\uD83D\uDE03" will be converted to ":smiley:"\
                     """;
 
     public static final String MAX_CHAT_HISTORY_COMMENT = """
                      Maximum number of messages in the chat.\
-                    
+
                      When the number of messages exceeds this value, old messages are automatically deleted.\
-                    
+
                      By default, this value is 100 in the vanilla game.\
                     """;
 

@@ -200,8 +200,8 @@ public final class ImageUtils {
                 srcX = Math.min(srcX, width - 1);
                 srcY = Math.min(srcY, height - 1);
 
-                int color = image.getPixel(srcX, srcY);
-                small.setPixel(x, y, color);
+                int color = image.getPixelRGBA(srcX, srcY);
+                small.setPixelRGBA(x, y, color);
             }
         }
 
@@ -213,8 +213,8 @@ public final class ImageUtils {
                 srcX = Math.min(srcX, small.getWidth() - 1);
                 srcY = Math.min(srcY, small.getHeight() - 1);
 
-                int color = small.getPixel(srcX, srcY);
-                image.setPixel(x, y, color);
+                int color = small.getPixelRGBA(srcX, srcY);
+                image.setPixelRGBA(x, y, color);
             }
         }
 
@@ -246,9 +246,9 @@ public final class ImageUtils {
                 if (px < 0 || px >= width || py < 0 || py >= height)
                     continue;
 
-                int baseColor = image.getPixel(px, py);
-                int blended = blendARGB(baseColor, overlayColor);
-                image.setPixel(px, py, blended);
+                int baseColor = image.getPixelRGBA(px, py);
+                int blended = swapRedBlue(blendARGB(swapRedBlue(baseColor), overlayColor));
+                image.setPixelRGBA(px, py, blended);
             }
         }
     }
@@ -292,6 +292,10 @@ public final class ImageUtils {
                 ((r & 0xFF) << 16) |
                 ((g & 0xFF) << 8)  |
                 (b & 0xFF);
+    }
+
+    private static int swapRedBlue(int color) {
+        return (color & 0xFF00FF00) | ((color & 0x00FF0000) >>> 16) | ((color & 0xFF) << 16);
     }
 
     private static int blendARGB(int base, int overlay) {

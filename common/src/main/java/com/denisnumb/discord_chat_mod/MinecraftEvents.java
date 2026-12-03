@@ -125,14 +125,7 @@ public final class MinecraftEvents {
         if (player == null)
             return;
 
-        net.minecraft.server.permissions.PermissionCheck levelCheck = switch (Math.max(0, Math.min(4, LogsConfig.COMMAND_LOG_MIN_PERMISSION_LEVEL.get()))) {
-            case 0 -> Commands.LEVEL_ALL;
-            case 1 -> Commands.LEVEL_MODERATORS;
-            case 3 -> Commands.LEVEL_ADMINS;
-            case 4 -> Commands.LEVEL_OWNERS;
-            default -> Commands.LEVEL_GAMEMASTERS;
-        };
-        if (!Commands.hasPermission(levelCheck).test(source))
+        if (!source.hasPermission(Math.max(0, Math.min(4, LogsConfig.COMMAND_LOG_MIN_PERMISSION_LEVEL.get()))))
             return;
 
         String trimmed = command.startsWith("/") ? command.substring(1) : command;

@@ -62,13 +62,13 @@ final class VanishmodCompat implements IVanishCompat {
 
     private static boolean isMarkedVanished(ServerPlayer player) {
         return player.getPersistentData()
-                .getCompoundOrEmpty(Player.PERSISTED_NBT_TAG)
-                .getBooleanOr(PERSISTED_VANISHED_KEY, false);
+                .getCompound(Player.PERSISTED_NBT_TAG)
+                .getBoolean(PERSISTED_VANISHED_KEY);
     }
 
     private static boolean isQueued(ServerPlayer player) {
         Set<?> queue = vanishingQueue;
-        if (queue == null || queue.isEmpty() || !queue.contains(player.getGameProfile().name()))
+        if (queue == null || queue.isEmpty() || !queue.contains(player.getGameProfile().getName()))
             return false;
 
         var server = player.level().getServer();

@@ -47,7 +47,7 @@ public final class DiscordLinkCommand {
                 .then(Commands.literal("unlink").executes(ctx -> unlink(ctx.getSource())))
                 .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
                 .then(Commands.literal("admin")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("unlink")
                                 .then(Commands.argument("player", StringArgumentType.word())
                                         .suggests(LINKED_PLAYER_SUGGESTIONS)
@@ -68,13 +68,13 @@ public final class DiscordLinkCommand {
             throw error(MinecraftLocaleProvider.Linking.Command.Link.Error.alreadyLinked(
                     LinkingDiscordUtils.describeUser(existing.get().discordId()),
                     Component.literal("/discord unlink").withStyle(style ->
-                            style.withClickEvent(new ClickEvent.SuggestCommand("/discord unlink"))
+                            style.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/discord unlink"))
                                     .withColor(ChatFormatting.AQUA)
                     )
             ));
         }
 
-        LinkCodeManager.PendingCode code = AccountLinkService.getOrCreateCode(player.getUUID(), player.getGameProfile().name());
+        LinkCodeManager.PendingCode code = AccountLinkService.getOrCreateCode(player.getUUID(), player.getGameProfile().getName());
         String discordCommand = "/link code:" + code.code();
         String guildName = LinkingDiscordUtils.getGuildNames();
         long minutesLeft = Math.max(1, (code.secondsLeft(System.currentTimeMillis()) + 59) / 60);
@@ -82,8 +82,8 @@ public final class DiscordLinkCommand {
         MutableComponent codeComponent = Component.literal(discordCommand).withStyle(style -> style
                 .withColor(ChatFormatting.AQUA)
                 .withBold(true)
-                .withClickEvent(new ClickEvent.CopyToClipboard(discordCommand))
-                .withHoverEvent(new HoverEvent.ShowText(MinecraftLocaleProvider.clickToCopy()))
+                .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, discordCommand))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, MinecraftLocaleProvider.clickToCopy()))
         );
 
         MutableComponent message = Component.empty()
@@ -121,7 +121,7 @@ public final class DiscordLinkCommand {
         if (link.isEmpty()) {
             player.sendSystemMessage(MinecraftLocaleProvider.Linking.Command.Status.notLinked(
                     Component.literal("/discord link").withStyle(style ->
-                            style.withClickEvent(new ClickEvent.SuggestCommand("/discord link"))
+                            style.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/discord link"))
                                     .withColor(ChatFormatting.AQUA)
                     )
             ).withStyle(ChatFormatting.YELLOW));

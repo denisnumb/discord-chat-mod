@@ -5,17 +5,14 @@ import com.denisnumb.discord_chat_mod.emoji.UnicodeEmojis;
 import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.denisnumb.discord_chat_mod.network.emoji.DiscordEmojisTransceiver;
 import com.denisnumb.discord_chat_mod.network.sticker.DiscordStickersTransceiver;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -451,7 +448,6 @@ public class EmojiPickerPopup {
         hoveredEntry = null;
         hoveredHint = null;
 
-        graphics.nextStratum();
         graphics.fill(x, y, x + WIDTH, y + height, COLOR_BORDER);
         graphics.fill(x + BORDER, y + BORDER, x + WIDTH - BORDER, y + height - BORDER, COLOR_BACKGROUND);
 
@@ -477,7 +473,6 @@ public class EmojiPickerPopup {
         boolean active = tab == value;
         if (hovered && !active) {
             graphics.fill(tabX, tabsY(), tabX + tabWidth, tabsY() + TAB_HEIGHT, COLOR_HOVER);
-            graphics.requestCursor(CursorTypes.POINTING_HAND);
         }
 
         int textWidth = font.width(title);
@@ -502,7 +497,6 @@ public class EmojiPickerPopup {
 
             if (category == hovered) {
                 graphics.fill(bx, by, bx + CATEGORY_SIZE, by + CATEGORY_SIZE, COLOR_HOVER);
-                graphics.requestCursor(CursorTypes.POINTING_HAND);
                 hoveredHint = category.title();
             }
 
@@ -562,7 +556,6 @@ public class EmojiPickerPopup {
 
                 if (entry == hovered) {
                     graphics.fill(cx, cy, cx + section.cellSize(), cy + section.cellSize(), COLOR_HOVER);
-                    graphics.requestCursor(CursorTypes.POINTING_HAND);
                     hoveredEntry = entry;
                 }
                 renderEntry(graphics, entry, cx, cy, section.cellSize());
@@ -676,17 +669,17 @@ public class EmojiPickerPopup {
     private void drawEmojiText(GuiGraphics graphics, String text, int boxX, int boxY, int boxSize, float scale) {
         float textWidth = font.width(text) * scale;
         float textHeight = 8 * scale;
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(boxX + (boxSize - textWidth) / 2f, boxY + (boxSize - textHeight) / 2f);
-        graphics.pose().scale(scale, scale);
+        graphics.pose().pushPose();
+        graphics.pose().translate(boxX + (boxSize - textWidth) / 2f, boxY + (boxSize - textHeight) / 2f, 0);
+        graphics.pose().scale(scale, scale, 1f);
         graphics.drawString(font, text, 0, 0, COLOR_TEXT, false);
-        graphics.pose().popMatrix();
+        graphics.pose().popPose();
     }
 
     private static boolean drawImageFit(GuiGraphics graphics, @Nullable AbstractImage image, int boxX, int boxY, int boxWidth, int boxHeight) {
         if (image == null)
             return false;
-        Identifier frame = image.getRenderFrame();
+        ResourceLocation frame = image.getRenderFrame();
         if (frame == null)
             return false;
 
@@ -698,16 +691,13 @@ public class EmojiPickerPopup {
         int dx = boxX + (boxWidth - w) / 2;
         int dy = boxY + (boxHeight - h) / 2;
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, frame, dx, dy, 0, 0, w, h, w, h);
+        graphics.blit(frame, dx, dy, 0, 0, w, h, w, h);
         return true;
     }
 
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (!contains(event.x(), event.y()))
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (!contains(mx, my))
             return false;
-
-        double mx = event.x();
-        double my = event.y();
 
         Tab clickedTab = tabAt(mx, my);
         if (clickedTab != null) {
@@ -717,7 +707,7 @@ public class EmojiPickerPopup {
 
         if (searchBox.isMouseOver(mx, my)) {
             host.focus(searchBox);
-            searchBox.mouseClicked(event, doubleClick);
+            searchBox.mouseClicked(mx, my, button);
             return true;
         }
 
@@ -728,10 +718,10 @@ public class EmojiPickerPopup {
             return true;
         }
 
-        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             PickerEntry entry = entryAt(mx, my);
             if (entry != null) {
-                select(entry, event.hasShiftDown());
+                select(entry, Screen.hasShiftDown());
                 return true;
             }
         }
@@ -748,8 +738,8 @@ public class EmojiPickerPopup {
         return true;
     }
 
-    public boolean keyPressed(KeyEvent event) {
-        switch (event.key()) {
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        switch (keyCode) {
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
                 PickerEntry first = EmojiCatalog.normalizeQuery(query).isEmpty() ? null : firstEntry();
                 if (first != null)
@@ -761,7 +751,7 @@ public class EmojiPickerPopup {
             case GLFW.GLFW_KEY_PAGE_UP -> scroll -= gridHeight();
             case GLFW.GLFW_KEY_PAGE_DOWN -> scroll += gridHeight();
             default -> {
-                searchBox.keyPressed(event);
+                searchBox.keyPressed(keyCode, scanCode, modifiers);
                 return true;
             }
         }

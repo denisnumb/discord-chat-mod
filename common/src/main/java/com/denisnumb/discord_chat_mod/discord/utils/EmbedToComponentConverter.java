@@ -13,7 +13,6 @@ import net.minecraft.network.chat.*;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import org.jetbrains.annotations.Nullable;
 
-import java.net.URI;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -447,7 +446,7 @@ public final class EmbedToComponentConverter {
         if (truncated) {
             String fullFooterText = footerText;
             footerComponent = footerComponent.withStyle(style ->
-                    style.withHoverEvent(new HoverEvent.ShowText(Component.literal(fullFooterText))));
+                    style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(fullFooterText))));
         }
 
         MutableComponent finalFooterComponent = footerComponent;
@@ -461,8 +460,8 @@ public final class EmbedToComponentConverter {
                 ComponentUtils.wrapInSquareBrackets(MinecraftLocaleProvider.open())
                         .withColor(ChatFormatting.AQUA.getColor())
                         .withStyle(style -> style
-                                .withClickEvent(new ClickEvent.OpenUrl(URI.create(url)))
-                                .withHoverEvent(new HoverEvent.ShowText(Component.literal(url)))
+                                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))
+                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(url)))
                         )
         );
         return line;

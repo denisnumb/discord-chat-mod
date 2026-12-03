@@ -70,7 +70,7 @@ public final class MarkdownToComponentConverter {
             if (mentionData.memberData != null) {
                 component.withStyle(style -> style
                         .withInsertion(mentionData.prettyMention)
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal(mentionData.memberData.discordName)))
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(mentionData.memberData.discordName)))
                 );
             }
         } else if (token.isUrl()) {
@@ -104,16 +104,16 @@ public final class MarkdownToComponentConverter {
             style = style.withColor(token.color);
 
         if (token.obfuscated)
-            style = style.withHoverEvent(new HoverEvent.ShowText(Component.literal(hoverText)));
+            style = style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(hoverText)));
 
         if (token.isUrl()) {
             String hoverValue = token.obfuscated
                     ? String.format("%s (%s)", hoverText, token.url)
                     : token.url;
 
-            style = style.withHoverEvent(new HoverEvent.ShowText(Component.literal(hoverValue)));
+            style = style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(hoverValue)));
             try {
-                style = style.withClickEvent(new ClickEvent.OpenUrl(URI.create(token.url)));
+                style = style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, URI.create(token.url).toString()));
             } catch (IllegalArgumentException ignored) {}
         }
 

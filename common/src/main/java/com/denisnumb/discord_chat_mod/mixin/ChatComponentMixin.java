@@ -12,10 +12,8 @@ import net.minecraft.client.GuiMessageTag;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ChatComponent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Final;
@@ -39,7 +37,7 @@ public abstract class ChatComponentMixin {
     @Shadow private int chatScrollbarPos;
     @Shadow protected abstract int getLineHeight();
     @Shadow public abstract boolean isChatFocused();
-    @Shadow protected abstract double getScale();
+    @Shadow public abstract double getScale();
     @Shadow @Final private List<GuiMessage> allMessages;
     @Shadow public abstract int getLinesPerPage();
 
@@ -60,9 +58,8 @@ public abstract class ChatComponentMixin {
     private List<String> discord_chat_mod$getComponentUrls(Component component){
         return component.toFlatList().stream().filter(comp -> {
             ClickEvent clickEvent = comp.getStyle().getClickEvent();
-            return clickEvent != null && clickEvent.action() == ClickEvent.Action.OPEN_URL;
-        }).filter(comp -> comp.getStyle().getClickEvent() instanceof ClickEvent.OpenUrl)
-                .map(comp -> ((ClickEvent.OpenUrl)comp.getStyle().getClickEvent()).uri().toString())
+            return clickEvent != null && clickEvent.getAction() == ClickEvent.Action.OPEN_URL;
+        }).map(comp -> comp.getStyle().getClickEvent().getValue())
                 .distinct()
                 .toList();
     }
@@ -76,8 +73,9 @@ public abstract class ChatComponentMixin {
     private Set<String> discord_chat_mod$findImageUrlsInLine(FormattedCharSequence line) {
         Set<String> urls = new LinkedHashSet<>();
         line.accept((index, style, codePoint) -> {
-            if (style.getClickEvent() instanceof ClickEvent.OpenUrl(java.net.URI uri))
-                urls.add(uri.toString());
+            ClickEvent click = style.getClickEvent();
+            if (click != null && click.getAction() == ClickEvent.Action.OPEN_URL)
+                urls.add(click.getValue());
 
             return true;
         });
@@ -118,8 +116,8 @@ public abstract class ChatComponentMixin {
 
         return base.append(content)
                 .withStyle(style -> style
-                .withHoverEvent(new HoverEvent.ShowText(MinecraftLocaleProvider.Command.clickToOpenImage()))
-                .withClickEvent(new ClickEvent.RunCommand(OPEN_IMAGE_COMMAND + image.url))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, MinecraftLocaleProvider.Command.clickToOpenImage()))
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, OPEN_IMAGE_COMMAND + image.url))
         );
     }
 
@@ -139,9 +137,11 @@ public abstract class ChatComponentMixin {
         ImagePlaceholder[] result = {ImagePlaceholder.NONE};
 
         line.accept((index, style, codePoint) -> {
-            if (style.getClickEvent() instanceof ClickEvent.RunCommand(String command) && command.startsWith(OPEN_IMAGE_COMMAND)) {
+            ClickEvent click = style.getClickEvent();
+            if (click != null && click.getAction() == ClickEvent.Action.RUN_COMMAND
+                    && click.getValue().startsWith(OPEN_IMAGE_COMMAND)) {
                 result[0] = new ImagePlaceholder(
-                        command.substring(OPEN_IMAGE_COMMAND.length()),
+                        click.getValue().substring(OPEN_IMAGE_COMMAND.length()),
                         codePoint == EmbedToComponentConverter.BORDER_SIDE_CHAR
                 );
                 return false;
@@ -287,9 +287,9 @@ public abstract class ChatComponentMixin {
         int chatTopYWithMargin = chatTopY - Mth.ceil(MAX_HEIGHT);
         boolean isChatFocused = isChatFocused();
 
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(4.0F, 0.0F);
-        graphics.pose().scale(chatScale, chatScale);
+        graphics.pose().pushPose();
+        graphics.pose().translate(4.0F, 0.0F, 50.0F);
+        graphics.pose().scale(chatScale, chatScale, 1f);
 
         for (int i = 0; i + chatScrollbarPos < trimmedMessages.size(); ++i) {
             int messageY = chatBottomY - i * lineHeight;
@@ -311,8 +311,8 @@ public abstract class ChatComponentMixin {
             if (abstractImage == null)
                 continue;
 
-            Identifier resourceLocation = abstractImage.isSpoilerAndNotOpened()
-                    ? abstractImage.spoilerIdentifier
+            ResourceLocation resourceLocation = abstractImage.isSpoilerAndNotOpened()
+                    ? abstractImage.spoilerResourceLocation
                     : abstractImage.getRenderFrame();
 
             ImageSize imageSize = abstractImage.imageSize;
@@ -336,7 +336,7 @@ public abstract class ChatComponentMixin {
             if (endY > chatBottomY)
                 visibleHeight -= Math.abs(endY - chatBottomY);
 
-            graphics.blit(RenderPipelines.GUI_TEXTURED, resourceLocation,
+            graphics.blit(resourceLocation,
                     startX, startY,               // x, y
                     0, startV,                    // u, v
                     imageWidth, visibleHeight,    // size on screen
@@ -361,22 +361,22 @@ public abstract class ChatComponentMixin {
                     int textX = centerX - (int)(originalTextWidth * scale / 2);
                     int textY = fullCenterY - (int)(originalTextHeight * scale / 2);
 
-                    graphics.pose().pushMatrix();
-                    graphics.pose().translate(textX, textY);
-                    graphics.pose().scale(scale, scale);
+                    graphics.pose().pushPose();
+                    graphics.pose().translate(textX, textY, 1);
+                    graphics.pose().scale(scale, scale, 1f);
 
                     graphics.drawString(minecraft.font,
                             spoilerText,
                             0, 0,
-                            ARGB.color(0xFFFFFF, -1),
+                            0xFFFFFFFF,
                             true
                     );
 
-                    graphics.pose().popMatrix();
+                    graphics.pose().popPose();
                 }
             }
         }
 
-        graphics.pose().popMatrix();
+        graphics.pose().popPose();
     }
 }

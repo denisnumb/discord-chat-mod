@@ -106,7 +106,7 @@ public final class TemplateParameterFactory {
             return "Nether";
         if (dimension == Level.END)
             return "End";
-        return prettifyDimensionPath(dimension.identifier().getPath());
+        return prettifyDimensionPath(dimension.location().getPath());
     }
 
     public static String getDimensionName(String dimensionId){

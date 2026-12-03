@@ -25,8 +25,8 @@ public final class MinecraftMessageSender {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final Style TEAMMSG_SUGGEST_STYLE = Style.EMPTY
-            .withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.type.team.hover")))
-            .withClickEvent(new ClickEvent.SuggestCommand("/teammsg "));
+            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.type.team.hover")))
+            .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/teammsg "));
 
     private static final MessageTemplate<MessageTypes.PlayerMessage> PLAYER_MESSAGE_TEMPLATE
             = new MessageTemplate<>(ConfigDefaults.MINECRAFT_PLAYER_MESSAGE_STYLE_DEFAULT, new MessageTypes.PlayerMessage());

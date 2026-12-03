@@ -24,7 +24,7 @@ public abstract class AbstractImage {
         this.spoilerResourceLocation = spoilerResourceLocation;
     }
 
-    public abstract Identifier getRenderFrame();
+    public abstract ResourceLocation getRenderFrame();
 
     public boolean isSpoilerAndNotOpened(){
         return isSpoiler && !isSpoilerOpened;

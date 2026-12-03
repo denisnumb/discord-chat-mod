@@ -10,7 +10,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.ARGB;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -145,7 +144,7 @@ public class PlayerSelectionPopup {
 
         graphics.drawCenteredString(font,
                 MinecraftLocaleProvider.SendImage.Screen.selectPlayers(),
-                screenWidth / 2, innerY + 9, ARGB.color(0xFFFFFF, -1));
+                screenWidth / 2, innerY + 9, 0xFFFFFFFF);
 
         graphics.fill(innerX + 4, innerY + HEADER_HEIGHT - 2,
                 innerX + innerWidth - 4, innerY + HEADER_HEIGHT - 1, 0x55FFFFFF);
