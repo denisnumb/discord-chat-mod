@@ -311,8 +311,8 @@ public abstract class ChatComponentMixin {
             if (abstractImage == null)
                 continue;
 
-            Identifier resourceLocation = abstractImage.isSpoilerAndNotOpened()
-                    ? abstractImage.spoilerIdentifier
+            ResourceLocation resourceLocation = abstractImage.isSpoilerAndNotOpened()
+                    ? abstractImage.spoilerResourceLocation
                     : abstractImage.getRenderFrame();
 
             ImageSize imageSize = abstractImage.imageSize;

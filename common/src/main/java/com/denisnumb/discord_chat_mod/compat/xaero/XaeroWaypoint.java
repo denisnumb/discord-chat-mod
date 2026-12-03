@@ -99,7 +99,7 @@ public record XaeroWaypoint(
         if (server != null) {
             for (String candidate : dimensionCandidates) {
                 for (ServerLevel level : server.getAllLevels()) {
-                    if (level.dimension().identifier().toString().equals(candidate))
+                    if (level.dimension().location().toString().equals(candidate))
                         return new Dimension(candidate, TemplateParameterFactory.getDimensionName(level.dimension()));
                 }
             }

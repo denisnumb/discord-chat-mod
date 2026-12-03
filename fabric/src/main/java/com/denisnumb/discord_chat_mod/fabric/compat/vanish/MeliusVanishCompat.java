@@ -11,7 +11,7 @@ import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Optional;
@@ -20,7 +20,7 @@ final class MeliusVanishCompat implements IVanishCompat {
     static final String MOD_ID = "melius-vanish";
 
     private static final String STYLED_CHAT_MOD_ID = "styledchat";
-    private static final Identifier FAKE_MESSAGE_PHASE = Identifier.fromNamespaceAndPath(DiscordChatMod.MOD_ID, "fake_join_leave");
+    private static final ResourceLocation FAKE_MESSAGE_PHASE = ResourceLocation.fromNamespaceAndPath(DiscordChatMod.MOD_ID, "fake_join_leave");
 
     static void register() {
         VanishEvents.VANISH_EVENT.register(MinecraftEvents::handleVanishStatusChange);

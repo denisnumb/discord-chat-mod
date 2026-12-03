@@ -92,7 +92,7 @@ final class ModHandleImpl implements ModHandle {
             LOGGER.error("[api] Failed to add \"{}\" of mod \"{}\" to the config", key, modId, e);
         }
     }
-    
+
     @Override
     public CompletableFuture<SendResult> send(ChannelKey channel, DiscordMessage message) {
         Objects.requireNonNull(channel, "channel");

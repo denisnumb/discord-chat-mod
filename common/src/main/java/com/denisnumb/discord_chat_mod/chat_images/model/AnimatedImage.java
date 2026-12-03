@@ -23,7 +23,7 @@ public class AnimatedImage extends AbstractImage {
     }
 
     @Override
-    public Identifier getRenderFrame() {
+    public ResourceLocation getRenderFrame() {
         long time = System.currentTimeMillis();
         int totalDuration = frames.size() * frameDuration;
         long timeInLoop = time % totalDuration;

@@ -135,7 +135,7 @@
   "discord_chat_mod.linking.error.group_not_found": "roleSyncMapping 中的组 \"%s\" 不存在（权限提供者：%s）",
   "discord_chat_mod.linking.error.duplicate_mapping": "Discord 服务器 %3$s 的 roleSyncMapping：条目 \"%1$s\" = \"%2$s\" 已被忽略，因为其角色或组已被映射（每个组一个角色）",
   "discord_chat_mod.linking.error.role_sync": "无法同步 %s 的身份组和组：%s",
-  "discord_chat_mod.linking.error.no_permissions_provider": "已设置 roleSyncMapping，但角色同步需要 LuckPerms 或 FTB Ranks（permissionsProvider）",
+  "discord_chat_mod.linking.error.no_permissions_provider": "已设置 roleSyncMapping，但角色同步需要 LuckPerms（permissionsProvider）",
   "discord_chat_mod.linking.error.whitelist_command": "无法执行 \"whitelist %s %s\"：%s",
   "discord_chat_mod.linking.error.invalid_player_name": "无法修改 \"%s\" 的白名单：玩家名无效",
   "discord_chat_mod.linking.error.storage_load": "无法加载已绑定的账号：%s。文件已复制到 %s，并将在下次更改时被替换",
