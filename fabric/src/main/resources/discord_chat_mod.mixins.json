@@ -19,7 +19,6 @@
     "ChatComponentAccessor",
     "ChatScreenMixin",
     "MinecraftMixin",
-    "ARGBMixin",
     "CommandSuggestionsMixin",
     "GuiGraphicsMixin",
     "IntegratedServerMixin",
@@ -29,7 +28,6 @@
     "ScreenshotMixin",
     "ClientPacketListenerMixin",
     "StringSplitterMixin",
-    "PreparedTextBuilderMixin",
     "GuiMessageLineMixin"
   ],
   "injectors": {

@@ -99,14 +99,14 @@ public record XaeroWaypoint(
         if (server != null) {
             for (String candidate : dimensionCandidates) {
                 for (ServerLevel level : server.getAllLevels()) {
-                    if (level.dimension().identifier().toString().equals(candidate))
+                    if (level.dimension().location().toString().equals(candidate))
                         return new Dimension(candidate, TemplateParameterFactory.getDimensionName(level.dimension()));
                 }
             }
         }
 
         if (!dimensionCandidates.isEmpty()) {
-            String id = dimensionCandidates.getFirst();
+            String id = dimensionCandidates.get(0);
             return new Dimension(id, TemplateParameterFactory.getDimensionName(id));
         }
 

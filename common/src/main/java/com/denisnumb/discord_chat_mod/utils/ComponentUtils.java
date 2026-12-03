@@ -37,11 +37,11 @@ public final class ComponentUtils {
     public static MutableComponent buildUrlComponent(Component component, String url, boolean addHoverEvent) {
         return applyGradientToComponent(component, MinecraftChatStyleConfig.CHAT_LINK_COLORS.get()).withStyle(style -> {
             if (addHoverEvent){
-                style = style.withHoverEvent(new HoverEvent.ShowText(Component.literal(url)));
+                style = style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(url)));
             }
 
             try {
-                style = style.withClickEvent(new ClickEvent.OpenUrl(URI.create(url)));
+                style = style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, URI.create(url).toString()));
             } catch (IllegalArgumentException ignored) {}
 
             return style;

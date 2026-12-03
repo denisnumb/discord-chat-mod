@@ -41,7 +41,7 @@ public final class NicknameSyncFeature implements AccountLinkListener {
 
         List<AccountLink> remaining = AccountLinkService.getByDiscordId(link.discordId());
         if (!remaining.isEmpty()) {
-            update(remaining.getFirst());
+            update(remaining.get(0));
             return;
         }
 
@@ -54,13 +54,13 @@ public final class NicknameSyncFeature implements AccountLinkListener {
 
     public static void update(AccountLink link) {
         List<AccountLink> links = AccountLinkService.getByDiscordId(link.discordId());
-        if (links.isEmpty() || !links.getFirst().uuid().equals(link.uuid()))
+        if (links.isEmpty() || !links.get(0).uuid().equals(link.uuid()))
             return;
 
         for (DiscordGuildContext context : getNicknameSyncGuilds()) {
             Member member = context.getMember(link.discordId());
             if (member != null)
-                applyNickname(context, member, links.getFirst());
+                applyNickname(context, member, links.get(0));
         }
     }
 
@@ -70,7 +70,7 @@ public final class NicknameSyncFeature implements AccountLinkListener {
 
         List<AccountLink> links = AccountLinkService.getByDiscordId(member.getId());
         if (!links.isEmpty())
-            applyNickname(context, member, links.getFirst());
+            applyNickname(context, member, links.get(0));
     }
 
     public static void reconcile(DiscordGuildContext context) {
@@ -81,7 +81,7 @@ public final class NicknameSyncFeature implements AccountLinkListener {
             Member member = context.getMember(discordId);
             List<AccountLink> links = AccountLinkService.getByDiscordId(discordId);
             if (member != null && !links.isEmpty())
-                applyNickname(context, member, links.getFirst());
+                applyNickname(context, member, links.get(0));
         }
     }
 

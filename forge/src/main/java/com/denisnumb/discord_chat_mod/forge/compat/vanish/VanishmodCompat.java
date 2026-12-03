@@ -1,4 +1,4 @@
-package com.denisnumb.discord_chat_mod.neoforge.compat.vanish;
+package com.denisnumb.discord_chat_mod.forge.compat.vanish;
 
 import com.denisnumb.discord_chat_mod.MinecraftEvents;
 import com.denisnumb.discord_chat_mod.compat.vanish.IVanishCompat;
@@ -6,7 +6,7 @@ import com.denisnumb.discord_chat_mod.compat.vanish.VanishCompatProvider;
 import com.mojang.logging.LogUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import redstonedubstep.mods.vanishmod.VanishConfig;
@@ -29,7 +29,7 @@ final class VanishmodCompat implements IVanishCompat {
 
     static void register() {
         vanishingQueue = lookupVanishingQueue();
-        NeoForge.EVENT_BUS.addListener(PlayerVanishEvent.class, event -> {
+        MinecraftForge.EVENT_BUS.addListener((PlayerVanishEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player)
                 MinecraftEvents.handleVanishStatusChange(player, event.isVanished());
         });
@@ -62,13 +62,13 @@ final class VanishmodCompat implements IVanishCompat {
 
     private static boolean isMarkedVanished(ServerPlayer player) {
         return player.getPersistentData()
-                .getCompoundOrEmpty(Player.PERSISTED_NBT_TAG)
-                .getBooleanOr(PERSISTED_VANISHED_KEY, false);
+                .getCompound(Player.PERSISTED_NBT_TAG)
+                .getBoolean(PERSISTED_VANISHED_KEY);
     }
 
     private static boolean isQueued(ServerPlayer player) {
         Set<?> queue = vanishingQueue;
-        if (queue == null || queue.isEmpty() || !queue.contains(player.getGameProfile().name()))
+        if (queue == null || queue.isEmpty() || !queue.contains(player.getGameProfile().getName()))
             return false;
 
         var server = player.level().getServer();

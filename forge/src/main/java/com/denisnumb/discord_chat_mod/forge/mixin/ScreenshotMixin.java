@@ -24,7 +24,10 @@ public class ScreenshotMixin {
             cancellable = true
     )
     private static void _grab(NativeImage nativeimage, File target, File file2, ScreenshotEvent event, Consumer<Component> consumer, CallbackInfo ci){
-        consumer.accept(MinecraftClientEvents.handleScreenshot(file2));
+        if (event.getResultMessage() != null)
+            return;
+
+        consumer.accept(MinecraftClientEvents.handleScreenshot(target));
         nativeimage.close();
         ci.cancel();
     }

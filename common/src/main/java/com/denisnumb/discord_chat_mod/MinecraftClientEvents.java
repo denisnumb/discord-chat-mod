@@ -23,14 +23,14 @@ public final class MinecraftClientEvents {
         Component screenshotName = Component.literal(screenshotFile.getName())
                 .withStyle(ChatFormatting.UNDERLINE)
                 .withStyle(style ->
-                        style.withClickEvent(new ClickEvent.OpenFile(screenshotFile.getAbsolutePath()))
+                        style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, screenshotFile.getAbsolutePath()))
                 );
 
         Component clickToSendComponent = Component.literal(" ").append(MinecraftLocaleProvider.Command.SendScreenshot.clickToSend())
                 .withStyle(style -> style
                         .withColor(ChatFormatting.GREEN.getColor())
-                        .withClickEvent(new ClickEvent.RunCommand(ImageStorage.SEND_SCREENSHOT_COMMAND + screenshotFile.getAbsolutePath()))
-                        .withHoverEvent(new HoverEvent.ShowText(MinecraftLocaleProvider.Command.SendScreenshot.clickToSendHint()))
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, ImageStorage.SEND_SCREENSHOT_COMMAND + screenshotFile.getAbsolutePath()))
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, MinecraftLocaleProvider.Command.SendScreenshot.clickToSendHint()))
                 );
 
         return Component.translatable("screenshot.success", screenshotName).append(clickToSendComponent);

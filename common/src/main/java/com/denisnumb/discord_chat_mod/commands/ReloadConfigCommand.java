@@ -41,7 +41,8 @@ public final class ReloadConfigCommand {
                         CustomEmojiProvider.dropTimeouts();
                         loadLocalization();
 
-                        if (ctx.getSource().getPlayer() instanceof ServerPlayer player)
+                        ServerPlayer player = ctx.getSource().getPlayer();
+                        if (player != null)
                             player.sendSystemMessage(MinecraftLocaleProvider.Command.ReloadConfig.success());
 
                         isReloadingNow = false;

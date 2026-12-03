@@ -13,6 +13,9 @@ import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender;
 import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.denisnumb.discord_chat_mod.network.BigPacketsTransceiver;
 import com.denisnumb.discord_chat_mod.network.PlatformPacketDistributor;
+import com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.BasePartPacket;
+import com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.ImagePartPacketClient;
+import com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.ImagePartPacketServer;
 import com.denisnumb.discord_chat_mod.network.image.model.ImagePartPacketPayload;
 import com.denisnumb.discord_chat_mod.network.image.model.SendTarget;
 import com.denisnumb.discord_chat_mod.network.image.model.SendTargetAdapter;
@@ -51,7 +54,7 @@ public final class ImageTransceiver {
 
         if (currentTime - lastImageSendTime < 2000) {
             MinecraftUtils.showTitleBarMessage(MinecraftLocaleProvider.SendImage.cooldown()
-                    .withColor(ChatFormatting.YELLOW.getColor()));
+                    .withStyle(style -> style.withColor(ChatFormatting.YELLOW.getColor())));
             return;
         }
 
@@ -62,7 +65,7 @@ public final class ImageTransceiver {
                 lastImageSendTime = currentTime;
 
                 BigPacketsTransceiver.send(data, (partIndex, totalParts, part) ->
-                        PlatformPacketDistributor.sendToServer(new ImagePartPacket(currentTime, partIndex, totalParts, part))
+                        PlatformPacketDistributor.sendToServer(new ImagePartPacketServer(currentTime, partIndex, totalParts, part))
                 );
             } catch (Exception e) {
                 DiscordChatMod.LOGGER.error("ImageSendError: ", e);
@@ -71,21 +74,21 @@ public final class ImageTransceiver {
         });
     }
 
-    public static void receivePartClientSide(ImagePartPacket packet) {
+    public static void receivePartClientSide(ImagePartPacketClient packet) {
         receivePartCommon(packet, ImageTransceiver::handleReceivedImageClient);
     }
 
-    public static void receivePartServerSide(ImagePartPacket packet, ServerPlayer fromPlayer) {
+    public static void receivePartServerSide(ImagePartPacketServer packet, ServerPlayer fromPlayer) {
         receivePartCommon(packet, rawData -> handleReceivedImageServer(rawData, fromPlayer));
     }
 
-    private static void receivePartCommon(ImagePartPacket packet, Consumer<byte[]> onComplete) {
+    private static void receivePartCommon(BasePartPacket packet, Consumer<byte[]> onComplete) {
         BigPacketsTransceiver.receivePart(
                 receivedParts,
-                packet.imageId(),
-                packet.partIndex(),
-                packet.totalParts(),
-                packet.data()
+                packet.sendTime,
+                packet.partIndex,
+                packet.totalParts,
+                packet.data
         ).ifPresent(rawData -> networkPool.execute(() -> onComplete.accept(rawData)));
     }
 
@@ -126,7 +129,7 @@ public final class ImageTransceiver {
     private static void sendImageToTargetPlayers(ImagePartPacketPayload payload, ServerPlayer fromPlayer) {
         SendTarget.Players target = (SendTarget.Players) payload.sendTarget();
         List<ServerPlayer> players = getServerPlayerList(fromPlayer).stream()
-                .filter(p -> target.nicknames().contains(p.getGameProfile().name()))
+                .filter(p -> target.nicknames().contains(p.getGameProfile().getName()))
                 .filter(p -> VanishCompatProvider.canSeePlayer(p, fromPlayer))
                 .toList();
 
@@ -141,7 +144,7 @@ public final class ImageTransceiver {
         PlayerTeam team = fromPlayer.level().getScoreboard().getPlayerTeam(target.teamName());
         Collection<String> teamNicknames = team.getPlayers();
         List<ServerPlayer> players = getServerPlayerList(fromPlayer).stream()
-                .filter(p -> teamNicknames.contains(p.getGameProfile().name()))
+                .filter(p -> teamNicknames.contains(p.getGameProfile().getName()))
                 .filter(p -> VanishCompatProvider.canSeePlayer(fromPlayer, p))
                 .toList();
 
@@ -182,7 +185,7 @@ public final class ImageTransceiver {
                 for (ServerPlayer player : allRecipients) {
                     try {
                         BigPacketsTransceiver.send(data, (partIndex, totalParts, part) ->
-                                PlatformPacketDistributor.sendToPlayer(player, new ImagePartPacket(currentTime, partIndex, totalParts, part))
+                                PlatformPacketDistributor.sendToPlayer(player, new ImagePartPacketClient(currentTime, partIndex, totalParts, part))
                         );
                     } catch (Exception ignored) {}
                 }

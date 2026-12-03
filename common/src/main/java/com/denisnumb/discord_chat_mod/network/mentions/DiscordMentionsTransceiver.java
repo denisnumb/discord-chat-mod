@@ -4,6 +4,8 @@ import com.denisnumb.discord_chat_mod.discord.data_providers.ChannelMembersProvi
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordUserData;
 import com.denisnumb.discord_chat_mod.network.BigPacketsTransceiver;
+import com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.DiscordMentionsPartPacket;
+import com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.RequestDiscordMentionsPacket;
 import com.denisnumb.discord_chat_mod.network.PlatformPacketDistributor;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -54,10 +56,10 @@ public final class DiscordMentionsTransceiver {
     public static void receiveDiscordMentionsPart(DiscordMentionsPartPacket packet) {
         BigPacketsTransceiver.receivePart(
                 receivedParts,
-                packet.sendTime(),
-                packet.partIndex(),
-                packet.totalParts(),
-                packet.data()
+                packet.sendTime,
+                packet.partIndex,
+                packet.totalParts,
+                packet.data
         ).ifPresent(bytes -> ChannelMembersProvider.CLIENT_MEMBER_CACHE = gson.fromJson(new String(bytes, StandardCharsets.UTF_8), gsonType));
     }
 }

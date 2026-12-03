@@ -1,6 +1,7 @@
 package com.denisnumb.discord_chat_mod.compat.permissions;
 
 import com.denisnumb.discord_chat_mod.utils.LegacyTextUtils;
+import com.mojang.authlib.GameProfile;
 import dev.ftb.mods.ftbranks.api.FTBRanksAPI;
 import dev.ftb.mods.ftbranks.api.Rank;
 import dev.ftb.mods.ftbranks.api.RankManager;
@@ -10,7 +11,6 @@ import dev.ftb.mods.ftbranks.api.event.RankEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.Optional;
@@ -79,7 +79,7 @@ final class FtbRanksCompat implements IPermissionsCompat {
 
     @Override
     public CompletableFuture<Set<String>> getGroups(UUID uuid, String playerName) {
-        return onServerThread(manager -> manager.getAddedRanks(new NameAndId(uuid, playerName)).stream()
+        return onServerThread(manager -> manager.getAddedRanks(new GameProfile(uuid, playerName)).stream()
                 .map(Rank::getId)
                 .collect(Collectors.toUnmodifiableSet()), Set.of());
     }
@@ -87,14 +87,14 @@ final class FtbRanksCompat implements IPermissionsCompat {
     @Override
     public CompletableFuture<Boolean> addGroup(UUID uuid, String playerName, String group) {
         return onServerThread(manager -> manager.getRank(group)
-                .map(rank -> rank.add(new NameAndId(uuid, playerName)))
+                .map(rank -> rank.add(new GameProfile(uuid, playerName)))
                 .orElse(false), false);
     }
 
     @Override
     public CompletableFuture<Boolean> removeGroup(UUID uuid, String playerName, String group) {
         return onServerThread(manager -> manager.getRank(group)
-                .map(rank -> rank.remove(new NameAndId(uuid, playerName)))
+                .map(rank -> rank.remove(new GameProfile(uuid, playerName)))
                 .orElse(false), false);
     }
 
@@ -110,11 +110,11 @@ final class FtbRanksCompat implements IPermissionsCompat {
     public Optional<AutoCloseable> subscribeGroupChanges(GroupChangeListener listener) {
         Consumer<PlayerAddedToRankEvent> onAdded = event -> {
             if (event.getRank() != null)
-                listener.onGroupsChanged(event.getPlayer().id(), Set.of(event.getRank().getId()), Set.of());
+                listener.onGroupsChanged(event.getPlayer().getId(), Set.of(event.getRank().getId()), Set.of());
         };
         Consumer<PlayerRemovedFromRankEvent> onRemoved = event -> {
             if (event.getRank() != null)
-                listener.onGroupsChanged(event.getPlayer().id(), Set.of(), Set.of(event.getRank().getId()));
+                listener.onGroupsChanged(event.getPlayer().getId(), Set.of(), Set.of(event.getRank().getId()));
         };
 
         RankEvent.ADD_PLAYER.register(onAdded);

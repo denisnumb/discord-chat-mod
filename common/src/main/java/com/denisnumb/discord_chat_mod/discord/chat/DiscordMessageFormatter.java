@@ -70,7 +70,7 @@ public final class DiscordMessageFormatter {
         TemplateType.ParamsBuilder<TemplateTypes.AdvancementTemplateType> paramsBuilder
                 = new TemplateTypes.AdvancementTemplateType.Params(player, formattedTitle, formattedDescription, iconUrl);
 
-        return switch (displayInfo.getType()) {
+        return switch (displayInfo.getFrame()) {
             case TASK -> DiscordChatStyleConfig.ADVANCEMENT_TASK_TEMPLATE.get().applyParameters(paramsBuilder);
             case CHALLENGE -> DiscordChatStyleConfig.ADVANCEMENT_CHALLENGE_TEMPLATE.get().applyParameters(paramsBuilder);
             case GOAL -> DiscordChatStyleConfig.ADVANCEMENT_GOAL_TEMPLATE.get().applyParameters(paramsBuilder);
@@ -81,7 +81,7 @@ public final class DiscordMessageFormatter {
         Optional<MinecraftIcon> icon = MinecraftIconParser.parseItemIcon(stack);
 
         String item = ComponentToMarkdownConverter.componentToDiscordMarkdown(stack.getHoverName());
-        String enchantments = ItemDisplayUtils.getEnchantmentNames(stack, player.level().registryAccess()).stream()
+        String enchantments = ItemDisplayUtils.getEnchantmentNames(stack).stream()
                 .map(ComponentToMarkdownConverter::componentToDiscordMarkdown)
                 .collect(Collectors.joining("\n"));
         String iconUrl = icon.map(MinecraftIcon::url).orElse(MinecraftIconParser.DEFAULT_ATTACHMENT_URL);

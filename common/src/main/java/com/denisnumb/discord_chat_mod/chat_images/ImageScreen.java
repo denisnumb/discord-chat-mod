@@ -4,7 +4,6 @@ import com.denisnumb.discord_chat_mod.chat_images.model.AbstractImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 
@@ -42,7 +41,7 @@ public class ImageScreen extends Screen {
         centerX = (this.width - renderWidth) / 2;
         centerY = (this.height - renderHeight) / 2;
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, image.getRenderFrame(),
+        graphics.blit(image.getRenderFrame(),
                 centerX, centerY,
                 0, 0,
                 renderWidth, renderHeight,

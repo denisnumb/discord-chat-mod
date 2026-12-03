@@ -88,26 +88,26 @@ public abstract class MarkdownParser {
             MarkdownToken token;
 
             switch (style){
-                case MarkdownStyle.URL -> {
+                case URL -> {
                     token = new MarkdownToken(matchedText);
                     token.url = urlMapping.getOrDefault(matchedText, matchedText);
                 }
-                case MarkdownStyle.LINK -> {
+                case LINK -> {
                     token = new MarkdownToken(matchedText, innerText);
                     String url = matcher.group(2);
                     token.url = urlMapping.getOrDefault(url, url);
                 }
-                case MarkdownStyle.DISCORD_MENTION -> {
+                case DISCORD_MENTION -> {
                     token = new MarkdownToken(matchedText);
                     token.isMention = true;
                 }
-                case MarkdownStyle.EMOJI -> token = new MarkdownToken(matchedText);
-                case MarkdownStyle.ESCAPED_EMOJI -> token = new MarkdownToken(EmojiUtils.escapedEmojiCode(
+                case EMOJI -> token = new MarkdownToken(matchedText);
+                case ESCAPED_EMOJI -> token = new MarkdownToken(EmojiUtils.escapedEmojiCode(
                         matcher.group(1) != null ? matcher.group(1) : matcher.group(2)
                 ));
-                case MarkdownStyle.GRADIENT_RANGE,
-                     MarkdownStyle.GRADIENT_SINGLE,
-                     MarkdownStyle.GRADIENT_OPEN -> {
+                case GRADIENT_RANGE,
+                     GRADIENT_SINGLE,
+                     GRADIENT_OPEN -> {
                     int[] gradientColors = ColorUtils.parseGradientColors(matcher.group(1));
                     String coloredText = matcher.group(2);
                     if (gradientColors != null && !coloredText.isBlank()){
@@ -116,9 +116,9 @@ public abstract class MarkdownParser {
                     } else
                         token = new MarkdownToken(matchedText);
                 }
-                case MarkdownStyle.COLOR_RANGE,
-                     MarkdownStyle.COLOR_SINGLE,
-                     MarkdownStyle.COLOR_OPEN -> {
+                case COLOR_RANGE,
+                     COLOR_SINGLE,
+                     COLOR_OPEN -> {
                     Integer parsedColor = ColorUtils.parseColor(matcher.group(1));
                     String coloredText = matcher.group(2);
                     if (parsedColor != null && !coloredText.isBlank()){

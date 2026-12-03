@@ -70,7 +70,7 @@ public final class CommonMessageFormatter {
 
     private static FormattedMessage join(List<FormattedMessage> parts) {
         if (parts.size() == 1)
-            return parts.getFirst();
+            return parts.get(0);
 
         MutableComponent forMinecraft = Component.empty();
         StringBuilder forDiscord = new StringBuilder();

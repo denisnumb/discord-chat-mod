@@ -149,7 +149,7 @@ public final class AccountLinkSlashCommands extends ListenerAdapter {
                 return;
             }
         } else if (links.size() == 1) {
-            target = links.getFirst();
+            target = links.get(0);
         } else {
             reply(event, false, DiscordLocaleProvider.Discord.Linking.Unlink.specifyNickname(
                     links.stream().map(link -> "`" + link.name() + "`").collect(Collectors.joining(", "))));

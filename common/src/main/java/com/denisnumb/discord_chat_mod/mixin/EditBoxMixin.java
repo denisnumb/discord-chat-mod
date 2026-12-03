@@ -3,7 +3,6 @@ package com.denisnumb.discord_chat_mod.mixin;
 import com.denisnumb.discord_chat_mod.config.configs.ClientConfig;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownEditBoxParser;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownToComponentConverter;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -58,11 +57,11 @@ public abstract class EditBoxMixin {
         }
     }
 
-    @ModifyExpressionValue(
+    @ModifyArg(
             method = "renderWidget",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/components/EditBox;applyFormat(Ljava/lang/String;I)Lnet/minecraft/util/FormattedCharSequence;",
+                    target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I",
                     ordinal = 0
             ),
             require = 0
@@ -87,7 +86,7 @@ public abstract class EditBoxMixin {
             method = "renderWidget",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V",
+                    target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I",
                     ordinal = 1
             ),
             require = 0

@@ -18,7 +18,7 @@ import com.denisnumb.discord_chat_mod.linking.commands.DiscordLinkCommand;
 import com.denisnumb.discord_chat_mod.utils.MinecraftIconParser;
 import com.denisnumb.discord_chat_mod.utils.MinecraftIconParser.MinecraftIcon;
 import com.mojang.brigadier.CommandDispatcher;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -93,11 +93,11 @@ public final class MinecraftEvents {
         return Optional.empty();
     }
 
-    public static Optional<Component> handleAdvancementMade(Player player, AdvancementHolder advancementHolder) {
-        if (advancementHolder.value().display().isEmpty())
+    public static Optional<Component> handleAdvancementMade(Player player, Advancement advancement) {
+        if (advancement.getDisplay() == null)
             return Optional.empty();
 
-        DisplayInfo displayInfo = advancementHolder.value().display().get();
+        DisplayInfo displayInfo = advancement.getDisplay();
         if (!displayInfo.shouldAnnounceChat())
             return Optional.empty();
 
@@ -125,14 +125,7 @@ public final class MinecraftEvents {
         if (player == null)
             return;
 
-        net.minecraft.server.permissions.PermissionCheck levelCheck = switch (Math.max(0, Math.min(4, LogsConfig.COMMAND_LOG_MIN_PERMISSION_LEVEL.get()))) {
-            case 0 -> Commands.LEVEL_ALL;
-            case 1 -> Commands.LEVEL_MODERATORS;
-            case 3 -> Commands.LEVEL_ADMINS;
-            case 4 -> Commands.LEVEL_OWNERS;
-            default -> Commands.LEVEL_GAMEMASTERS;
-        };
-        if (!Commands.hasPermission(levelCheck).test(source))
+        if (!source.hasPermission(Math.max(0, Math.min(4, LogsConfig.COMMAND_LOG_MIN_PERMISSION_LEVEL.get()))))
             return;
 
         String trimmed = command.startsWith("/") ? command.substring(1) : command;

@@ -258,7 +258,7 @@ public final class ImageStorage {
     }
 
     private static AbstractImage registerGif(String gifUrl, byte[] gifData) throws Exception {
-        List<Identifier> frames = new ArrayList<>();
+        List<ResourceLocation> frames = new ArrayList<>();
         ImageSize frameSize = null;
         int frameDuration = -1;
         boolean isSpoiler = ImageUtils.isSpoilerImageUrl(gifUrl);

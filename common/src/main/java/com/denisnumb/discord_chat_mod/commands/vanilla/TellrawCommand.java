@@ -33,7 +33,7 @@ public final class TellrawCommand {
                 Commands.literal("tellraw")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("message", ComponentArgument.textComponent(context))
+                                .then(Commands.argument("message", ComponentArgument.textComponent())
                                         .executes(ctx -> {
                                             Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
                                             Component message = ComponentArgument.getComponent(ctx, "message");

@@ -60,7 +60,7 @@ public final class RecentEmojiStore {
         list.remove(entry.id());
         list.addFirst(entry.id());
         while (list.size() > MAX_SIZE)
-            list.removeLast();
+            list.remove(list.size() - 1);
 
         String json = GSON.toJson(new ArrayList<>(list), TYPE);
         CompletableFuture.runAsync(() -> {

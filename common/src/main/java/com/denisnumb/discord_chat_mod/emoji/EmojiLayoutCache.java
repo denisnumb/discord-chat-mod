@@ -292,7 +292,7 @@ public final class EmojiLayoutCache {
             out.add(FormattedCharSequence.forward(run.toString(), style));
             i = j;
         }
-        return out.size() == 1 ? out.getFirst() : FormattedCharSequence.composite(out);
+        return out.size() == 1 ? out.get(0) : FormattedCharSequence.composite(out);
     }
 
     private static int charToCp(IntList charStart, int charIndex) {

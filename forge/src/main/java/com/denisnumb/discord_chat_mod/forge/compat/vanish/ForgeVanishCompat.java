@@ -1,13 +1,13 @@
-package com.denisnumb.discord_chat_mod.neoforge.compat.vanish;
+package com.denisnumb.discord_chat_mod.forge.compat.vanish;
 
 import com.denisnumb.discord_chat_mod.compat.vanish.IVanishCompat;
 import com.denisnumb.discord_chat_mod.compat.vanish.VanishCompatProvider;
 import com.mojang.logging.LogUtils;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 import org.slf4j.Logger;
 
-public final class NeoForgeVanishCompat {
-    private NeoForgeVanishCompat() {}
+public final class ForgeVanishCompat {
+    private ForgeVanishCompat() {}
 
     private static final Logger LOGGER = LogUtils.getLogger();
 

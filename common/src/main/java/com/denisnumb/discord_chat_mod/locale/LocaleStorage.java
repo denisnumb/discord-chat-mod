@@ -86,7 +86,7 @@ public final class LocaleStorage {
         }
     }
 
-    private static boolean loadLocaleFromPath(@Nullable Path localePath){
+    public static boolean loadLocaleFromPath(@Nullable Path localePath){
         try{
             if (localePath != null && Files.exists(localePath)){
                 addLanguageData(GSON.fromJson(Files.readString(localePath), TYPE));

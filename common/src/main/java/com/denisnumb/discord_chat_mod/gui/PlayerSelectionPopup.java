@@ -4,13 +4,13 @@ import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.ARGB;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -31,7 +31,12 @@ public class PlayerSelectionPopup {
     }
 
     private final Minecraft minecraft;
-    private final Consumer<AbstractWidget> addWidget;
+    @FunctionalInterface
+    public interface WidgetAdder {
+        <T extends GuiEventListener & Renderable & NarratableEntry> void add(T widget);
+    }
+
+    private final WidgetAdder addWidget;
     private final Consumer<GuiEventListener> removeWidget;
     private final Runnable onConfirm;
 
@@ -43,7 +48,7 @@ public class PlayerSelectionPopup {
 
     public PlayerSelectionPopup(
             Minecraft minecraft,
-            Consumer<AbstractWidget> addWidget,
+            WidgetAdder addWidget,
             Consumer<GuiEventListener> removeWidget,
             Runnable onConfirm
     ) {
@@ -90,12 +95,12 @@ public class PlayerSelectionPopup {
                 players,
                 selected -> confirmButton.active = !selected.isEmpty()
         );
-        addWidget.accept(playerList);
+        addWidget.add(playerList);
 
         searchBox = new EditBox(minecraft.font, popupX + 4, popupY + 28, listWidth - 8, 16, Component.literal(""));
         searchBox.setHint(MinecraftLocaleProvider.SendImage.Screen.playerSearch());
         searchBox.setResponder(text -> playerList.setFilter(text));
-        addWidget.accept(searchBox);
+        addWidget.add(searchBox);
         searchBox.setFocused(true);
 
         confirmButton = Button.builder(MinecraftLocaleProvider.send(), btn -> onConfirm.run())
@@ -103,7 +108,7 @@ public class PlayerSelectionPopup {
                 .size(listWidth - 8, 20)
                 .build();
         confirmButton.active = false;
-        addWidget.accept(confirmButton);
+        addWidget.add(confirmButton);
 
         visible = true;
     }
@@ -145,7 +150,7 @@ public class PlayerSelectionPopup {
 
         graphics.drawCenteredString(font,
                 MinecraftLocaleProvider.SendImage.Screen.selectPlayers(),
-                screenWidth / 2, innerY + 9, ARGB.color(0xFFFFFF, -1));
+                screenWidth / 2, innerY + 9, 0xFFFFFFFF);
 
         graphics.fill(innerX + 4, innerY + HEADER_HEIGHT - 2,
                 innerX + innerWidth - 4, innerY + HEADER_HEIGHT - 1, 0x55FFFFFF);

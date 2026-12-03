@@ -34,7 +34,7 @@ public final class UnicodeEmojis {
             int glyph
     ) {
         public String name() {
-            return names.getFirst();
+            return names.get(0);
         }
 
         public String glyphText() {
@@ -154,7 +154,7 @@ public final class UnicodeEmojis {
         } else {
             int[] codePoints = stripVariationSelectors(emoji).codePoints().toArray();
             if (codePoints.length != 1) {
-                LOGGER.warn("Emoji :{}: has no glyph and is not a single code point, skipped", names.getFirst());
+                LOGGER.warn("Emoji :{}: has no glyph and is not a single code point, skipped", names.get(0));
                 return null;
             }
             glyph = codePoints[0];

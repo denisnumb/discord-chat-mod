@@ -34,25 +34,25 @@ Thank you for your interest in the project! Below are some guidelines for contri
 The following flowchart is currently in use:
 
 1. Clone the current branch for the latest version of the game.
-   
+
 3. In the root `gradle.properties` file, change the following values ​​to match the version you want to port the mod to:
     - `minecraft_version`
     - `fabric_loader_version`
     - `fabric_api_version`
-    - `neoforge_version`
-      
+    - `forge_version`
+
 4. In the root `build.gradle` file, in the `plugins` dependency specification (at the very top of the file), change the version of `dev.architectury.loom` to the current version.
-   
+
 5. Try building the project to update all dependencies and mappings. If you try to build with them, you'll get compatibility errors between the old version and the new one.
-  
+
 6. Fix all compatibility errors to preserve the mod's functionality.
 
 - ℹ️ Compatibility errors are most likely to occur in classes that interact with the game's `net.minecraft.*` classes. When upgrading to a new version of Minecraft, the names and signatures of classes and methods often change, and sometimes some classes may be removed. Almost all changes are usually detailed here: https://docs.neoforged.net/primer/docs/
-  
+
 - ⚠️ When upgrading, it's important to test the full functionality of each Mixin class (classes in all `mixin` packages). If necessary, rewrite the implementation of functionality to reflect changes in the original game classes.
-  
+
 6. Ensure that all conditions in the `#Testing` section of this guide are met.
-  
+
 7. Submit a Pull Request to create a new branch in the original repository named after the Minecraft version to which the mod was ported.
 
 ℹ️ Following this scheme is optional if you have a more convenient and practical way to upgrade to the new version.

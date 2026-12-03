@@ -64,7 +64,7 @@ public final class WebpUtils {
         if (frames.isEmpty())
             return DEFAULT_FRAME_DURATION_MS;
 
-        int duration = frames.getFirst().duration();
+        int duration = frames.get(0).duration();
         return duration <= MIN_FRAME_DURATION_MS ? DEFAULT_FRAME_DURATION_MS : duration;
     }
 

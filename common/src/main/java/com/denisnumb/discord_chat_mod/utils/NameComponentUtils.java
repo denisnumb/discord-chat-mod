@@ -18,12 +18,12 @@ public final class NameComponentUtils {
     public static MutableComponent player(@Nullable UUID uuid, String name) {
         return Component.literal(name).withStyle(style -> {
             style = style
-                    .withClickEvent(new ClickEvent.SuggestCommand("/tell " + name + " "))
+                    .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tell " + name + " "))
                     .withInsertion(name);
 
             return uuid == null
                     ? style
-                    : style.withHoverEvent(new HoverEvent.ShowEntity(new HoverEvent.EntityTooltipInfo(EntityType.PLAYER, uuid, Component.literal(name))));
+                    : style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_ENTITY, new HoverEvent.EntityTooltipInfo(EntityType.PLAYER, uuid, Component.literal(name))));
         });
     }
 
@@ -39,8 +39,8 @@ public final class NameComponentUtils {
         String displayName = ChannelMembersProvider.getMemberDisplayName(member);
         MutableComponent root = Component.empty().withStyle(style -> style
                 .withInsertion("@" + displayName)
-                .withClickEvent(new ClickEvent.SuggestCommand("/mention " + displayName))
-                .withHoverEvent(new HoverEvent.ShowText(Component.literal(member.getUser().getName())))
+                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/mention " + displayName))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(member.getUser().getName())))
         );
 
         int[] colors = ColorUtils.parseRoleColors(member.getColors());
@@ -50,7 +50,7 @@ public final class NameComponentUtils {
     public static MutableComponent discordUser(User user) {
         return Component.literal(user.getEffectiveName()).withStyle(style -> style
                 .withInsertion("@" + user.getEffectiveName())
-                .withHoverEvent(new HoverEvent.ShowText(Component.literal(user.getName())))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(user.getName())))
         );
     }
 }

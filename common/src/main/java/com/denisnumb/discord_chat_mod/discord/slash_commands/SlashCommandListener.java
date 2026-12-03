@@ -142,7 +142,7 @@ public final class SlashCommandListener extends ListenerAdapter {
             return;
         }
 
-        double mspt = srv.getCurrentSmoothedTickTime();
+        double mspt = srv.getAverageTickTime();
         double tps = Math.min(20.0, 1000.0 / mspt);
         String tpsDisplay = String.format("%.1f", tps);
         String msptDisplay = String.format("%.1f", mspt);

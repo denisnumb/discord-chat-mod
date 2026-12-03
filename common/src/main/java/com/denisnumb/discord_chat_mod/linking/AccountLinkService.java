@@ -204,10 +204,10 @@ public final class AccountLinkService {
         for (LinkEvent event : events) {
             for (AccountLinkListener listener : LISTENERS) {
                 try {
-                    switch (event) {
-                        case Linked(AccountLink link) -> listener.onLinked(link);
-                        case Unlinked(AccountLink link, UnlinkReason reason) -> listener.onUnlinked(link, reason);
-                    }
+                    if (event instanceof Linked linked)
+                        listener.onLinked(linked.link());
+                    else if (event instanceof Unlinked unlinked)
+                        listener.onUnlinked(unlinked.link(), unlinked.reason());
                 } catch (Exception e) {
                     logErrorToServer(MinecraftLocaleProvider.Linking.Error.unexpected(listener.getClass().getSimpleName(), String.valueOf(e.getMessage())));
                     LOGGER.error("", e);

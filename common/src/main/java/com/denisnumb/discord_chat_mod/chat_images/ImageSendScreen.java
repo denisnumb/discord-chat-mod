@@ -11,12 +11,14 @@ import com.denisnumb.discord_chat_mod.network.image.model.ImagePartPacketPayload
 import com.denisnumb.discord_chat_mod.network.image.model.SendTarget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
@@ -68,6 +70,10 @@ public class ImageSendScreen extends Screen {
         this.imageHeight = image.originalSize.height();
     }
 
+    private <T extends GuiEventListener & Renderable & NarratableEntry> void addWidgetGeneric(T widget) {
+        addRenderableWidget(widget);
+    }
+
     @Override
     protected void init() {
         clearWidgets();
@@ -75,7 +81,7 @@ public class ImageSendScreen extends Screen {
 
         playerSelectionPopup = new PlayerSelectionPopup(
                 Minecraft.getInstance(),
-                this::addRenderableWidget,
+                this::addWidgetGeneric,
                 this::removeWidget,
                 this::sendToPlayers
         );
@@ -108,10 +114,11 @@ public class ImageSendScreen extends Screen {
         int imageNameBoxWidth = Math.min(180, Math.max(90, this.width / 5));
         int aboveButtonsY = topRowY - 26;
 
-        spoilerCheckbox = Checkbox.builder(
-                MinecraftLocaleProvider.SendImage.Screen.sendAsSpoiler(),
-                this.font
-        ).pos((this.width - imageNameBoxWidth) / 2 + imageNameBoxWidth / 2, aboveButtonsY).build();
+        spoilerCheckbox = new Checkbox(
+                (this.width - imageNameBoxWidth) / 2 + imageNameBoxWidth / 2,
+                aboveButtonsY, 20, 20,
+                MinecraftLocaleProvider.SendImage.Screen.sendAsSpoiler(), false
+        );
         addRenderableWidget(spoilerCheckbox);
 
         imageNameBox = new EditBox(this.font, 0, 0, imageNameBoxWidth, 20, Component.literal(""));
@@ -125,7 +132,9 @@ public class ImageSendScreen extends Screen {
     private record ActionDef(Component label, Button.OnPress onPress) {}
 
     private @NotNull List<ActionDef> getActionDefs(List<PlayerInfo> otherPlayers) {
-        PlayerTeam team = localPlayer.getTeam();
+        PlayerTeam team = localPlayer.getTeam() == null
+                ? null
+                : localPlayer.getScoreboard().getPlayerTeam(localPlayer.getTeam().getName());
 
         List<ActionDef> defs = new ArrayList<>();
         defs.add(new ActionDef(MinecraftLocaleProvider.SendImage.Screen.sendPublic(), btn -> sendPublic()));
@@ -179,7 +188,7 @@ public class ImageSendScreen extends Screen {
         int centerX = (this.width - renderWidth) / 2;
         int centerY = ((this.height - 60) - renderHeight) / 2;
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, image.getRenderFrame(),
+        graphics.blit(image.getRenderFrame(),
                 centerX, centerY, 0, 0,
                 renderWidth, renderHeight,
                 renderWidth, renderHeight

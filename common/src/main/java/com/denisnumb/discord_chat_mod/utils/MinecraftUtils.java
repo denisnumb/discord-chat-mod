@@ -55,6 +55,6 @@ public final class MinecraftUtils {
                 .append(Component.literal("[discord_chat_mod] ")
                         .withStyle(style -> style.withBold(true))
                 )
-                .append(message).withColor(color);
+                .append(message).withStyle(style -> style.withColor(color));
     }
 }

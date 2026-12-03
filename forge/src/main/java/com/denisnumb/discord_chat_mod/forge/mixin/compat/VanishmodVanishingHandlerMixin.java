@@ -1,4 +1,4 @@
-package com.denisnumb.discord_chat_mod.neoforge.mixin.compat;
+package com.denisnumb.discord_chat_mod.forge.mixin.compat;
 
 import com.denisnumb.discord_chat_mod.MinecraftEvents;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -15,10 +15,12 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class VanishmodVanishingHandlerMixin {
     @ModifyExpressionValue(
             method = "sendJoinOrLeaveMessageToPlayers",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/network/chat/MutableComponent;withStyle(Lnet/minecraft/ChatFormatting;)Lnet/minecraft/network/chat/MutableComponent;"
-            ),
+            at = {
+                    @At(value = "INVOKE", remap = false,
+                            target = "Lnet/minecraft/network/chat/MutableComponent;withStyle(Lnet/minecraft/ChatFormatting;)Lnet/minecraft/network/chat/MutableComponent;"),
+                    @At(value = "INVOKE", remap = false,
+                            target = "Lnet/minecraft/network/chat/MutableComponent;m_130940_(Lnet/minecraft/ChatFormatting;)Lnet/minecraft/network/chat/MutableComponent;")
+            },
             require = 0
     )
     private static MutableComponent discordChatMod$styleFakeJoinLeave(

@@ -4,7 +4,7 @@ import com.denisnumb.discord_chat_mod.locale.DiscordLocaleProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
 public final class ComponentToMarkdownConverter {
@@ -29,7 +29,7 @@ public final class ComponentToMarkdownConverter {
     }
 
     private static String resolveOwnText(ComponentContents contents) {
-        if (contents instanceof PlainTextContents plain) {
+        if (contents instanceof LiteralContents plain) {
             return plain.text();
         }
 

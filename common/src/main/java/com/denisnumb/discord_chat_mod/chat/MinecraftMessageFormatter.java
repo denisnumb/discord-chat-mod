@@ -7,7 +7,6 @@ import com.denisnumb.discord_chat_mod.chat.template.MessageTypes;
 import com.denisnumb.discord_chat_mod.config.configs.MinecraftChatStyleConfig;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownToken;
 import com.denisnumb.discord_chat_mod.utils.ComponentUtils;
-import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.ResourceKey;
@@ -39,16 +38,16 @@ public final class MinecraftMessageFormatter {
                 .append(translatableDescription);
 
         Component title = translatableTitle.copy()
-                .withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(hoverContent)));
+                .withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hoverContent)));
 
         return ComponentUtils.wrapInSquareBrackets(title);
     }
 
     public static Component getStyledAdvancementMessage(Player player, DisplayInfo displayInfo) {
-        MessageTemplate<MessageTypes.AdvancementMessageType> template = switch (displayInfo.getType()) {
-            case AdvancementType.TASK -> MinecraftChatStyleConfig.ADVANCEMENT_TASK_TEMPLATE.get();
-            case AdvancementType.GOAL -> MinecraftChatStyleConfig.ADVANCEMENT_GOAL_TEMPLATE.get();
-            case AdvancementType.CHALLENGE -> MinecraftChatStyleConfig.ADVANCEMENT_CHALLENGE_TEMPLATE.get();
+        MessageTemplate<MessageTypes.AdvancementMessageType> template = switch (displayInfo.getFrame()) {
+            case TASK -> MinecraftChatStyleConfig.ADVANCEMENT_TASK_TEMPLATE.get();
+            case GOAL -> MinecraftChatStyleConfig.ADVANCEMENT_GOAL_TEMPLATE.get();
+            case CHALLENGE -> MinecraftChatStyleConfig.ADVANCEMENT_CHALLENGE_TEMPLATE.get();
         };
 
         MarkdownToken style = template.parseParameterStyles(Set.of(ADVANCEMENT)).get(ADVANCEMENT);
@@ -68,7 +67,7 @@ public final class MinecraftMessageFormatter {
         final MessageTypes.PlayerMessage.Params playerMessageParams = new MessageTypes.PlayerMessage.Params(ctx);
         final MessageTypes.TeamMessage.Params teamMessageParams = new MessageTypes.TeamMessage.Params(ctx);
 
-        return switch (chatType.identifier().getPath()) {
+        return switch (chatType.location().getPath()) {
             case CHAT_PATH ->
                     MinecraftChatStyleConfig.PLAYER_MESSAGE_TEMPLATE.get().applyParameters(playerMessageParams);
             case SAY_COMMAND_PATH ->

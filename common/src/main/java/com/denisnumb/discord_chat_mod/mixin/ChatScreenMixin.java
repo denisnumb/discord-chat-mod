@@ -2,7 +2,6 @@ package com.denisnumb.discord_chat_mod.mixin;
 
 import com.denisnumb.discord_chat_mod.config.configs.ClientConfig;
 import com.denisnumb.discord_chat_mod.utils.MinecraftUtils;
-import com.denisnumb.discord_chat_mod.chat_images.ImageScreen;
 import com.denisnumb.discord_chat_mod.chat_images.ImageSendScreen;
 import com.denisnumb.discord_chat_mod.chat_images.ImageStorage;
 import com.denisnumb.discord_chat_mod.chat_images.clipboard.ClipboardImageUtils;
@@ -18,10 +17,7 @@ import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFW;
@@ -126,16 +122,16 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void onMouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+    private void onMouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         if (!discord_chat_mod$isEmojiPickerVisible())
             return;
 
-        if (discord_chat_mod$emojiPicker.mouseClicked(event, doubleClick)) {
+        if (discord_chat_mod$emojiPicker.mouseClicked(mouseX, mouseY, button)) {
             cir.setReturnValue(true);
             return;
         }
 
-        if (discord_chat_mod$emojiButton != null && discord_chat_mod$emojiButton.isMouseOver(event.x(), event.y()))
+        if (discord_chat_mod$emojiButton != null && discord_chat_mod$emojiButton.isMouseOver(mouseX, mouseY))
             return;
 
         discord_chat_mod$closeEmojiPicker();
@@ -148,19 +144,19 @@ public abstract class ChatScreenMixin extends Screen {
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void onKeyPressed(KeyEvent keyEvent, CallbackInfoReturnable<Boolean> cir) {
+    private void onKeyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
         if (discord_chat_mod$isEmojiPickerVisible()) {
-            if (keyEvent.key() == GLFW.GLFW_KEY_ESCAPE)
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE)
                 discord_chat_mod$closeEmojiPicker();
             else {
                 discord_chat_mod$emojiPicker.focusSearch();
-                discord_chat_mod$emojiPicker.keyPressed(keyEvent);
+                discord_chat_mod$emojiPicker.keyPressed(keyCode, scanCode, modifiers);
             }
             cir.setReturnValue(true);
             return;
         }
 
-        if (!keyEvent.isPaste() || !ClientConfig.ENABLE_CLIPBOARD_IMAGE_PASTE.get())
+        if (!Screen.isPaste(keyCode) || !ClientConfig.ENABLE_CLIPBOARD_IMAGE_PASTE.get())
             return;
 
         try {
@@ -173,45 +169,6 @@ public abstract class ChatScreenMixin extends Screen {
         } catch (IllegalStateException e) {
             MinecraftUtils.showTitleBarMessage(MinecraftLocaleProvider.SendImage.Error.readClipboard(e.getMessage()));
             discord_chat_mod$LOGGER.error("ClipboardImagePasteError: ", e);
-        }
-    }
-
-    @Inject(method = "handleComponentClicked", at = @At("HEAD"), cancellable = true)
-    private void handleComponentClicked(Style style, boolean bl, CallbackInfoReturnable<Boolean> cir){
-        if (style != null){
-            ClickEvent clickEvent = style.getClickEvent();
-            if (clickEvent != null){
-                if (clickEvent instanceof ClickEvent.OpenUrl(URI uri) && ImageUtils.isLocalResourceUrl(uri.toString())){
-                    cir.setReturnValue(true);
-                }
-                if (clickEvent instanceof ClickEvent.RunCommand(String command)){
-                    String value = StringUtil.filterText(command);
-                    if (value.startsWith(ImageStorage.SEND_SCREENSHOT_COMMAND)) {
-                        File screenshotFile = new File(value.replace(ImageStorage.SEND_SCREENSHOT_COMMAND, ""));
-                        if (screenshotFile.exists() && screenshotFile.isFile() && screenshotFile.getName().endsWith(".png")) {
-                            try {
-                                discord_minecraft_chat$openImageSendScreen(
-                                        Files.readAllBytes(screenshotFile.toPath()),
-                                        MinecraftLocaleProvider.screenshot().getString()
-                                );
-                            } catch (IOException ignored) {}
-                        }
-                        cir.setReturnValue(true);
-                    }
-                    if (value.startsWith(ImageStorage.OPEN_IMAGE_COMMAND)) {
-                        String imageUrl = value.replace(ImageStorage.OPEN_IMAGE_COMMAND, "");
-                        AbstractImage image = ImageStorage.IMAGE_CACHE.getOrDefault(imageUrl, null);
-                        if (image != null){
-                            if (image.isSpoilerAndNotOpened())
-                                image.openSpoiler();
-                            else {
-                                minecraft.setScreen(new ImageScreen(image, minecraft.screen));
-                            }
-                        }
-                        cir.setReturnValue(true);
-                    }
-                }
-            }
         }
     }
 

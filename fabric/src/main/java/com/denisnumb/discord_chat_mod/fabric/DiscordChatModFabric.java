@@ -46,7 +46,8 @@ public final class DiscordChatModFabric implements ModInitializer{
                     continue;
                 }
 
-                loadLocaleFromPath(mod.findPath(String.format("assets/%s/lang/%s.json", namespace, configLocale)).orElse(null));
+                String localePath = String.format("assets/%s/lang/%s.json", namespace, configLocale);
+                loadLocaleFromPath(mod.findPath(localePath).orElse(null));
             }
         }
     }

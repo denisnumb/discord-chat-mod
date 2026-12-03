@@ -79,7 +79,7 @@ public final class AccountLinking {
         if (!isEnabled())
             return;
 
-        Optional<AccountLink> link = AccountLinkService.updateName(player.getUUID(), player.getGameProfile().name());
+        Optional<AccountLink> link = AccountLinkService.updateName(player.getUUID(), player.getGameProfile().getName());
         link.ifPresent(l -> {
             NicknameSyncFeature.update(l);
             RoleSyncFeature.reconcile(l);

@@ -31,8 +31,9 @@ public final class FormattedCharSequenceUtils {
     public static boolean hasRunCommandClickEvent(FormattedCharSequence seq, String command) {
         boolean[] found = {false};
         seq.accept((index, style, codePoint) -> {
-            if (style.getClickEvent() instanceof ClickEvent.RunCommand(String cmd)
-                    && cmd.equals(command)) {
+            ClickEvent click = style.getClickEvent();
+            if (click != null && click.getAction() == ClickEvent.Action.RUN_COMMAND
+                    && click.getValue().equals(command)) {
                 found[0] = true;
                 return false;
             }
