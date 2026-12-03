@@ -1,5 +1,8 @@
 package com.denisnumb.discord_chat_mod.config.configs;
 
+import com.denisnumb.discord_chat_mod.api_impl.ApiRegistry;
+import com.denisnumb.discord_chat_mod.discord.chat.template.StringTemplate;
+import com.denisnumb.discord_chat_mod.discord.chat.template.TemplateTypes;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.denisnumb.discord_chat_mod.discord.slash_commands.permissions.SlashCommandPermissions;
 import com.electronwill.nightconfig.core.CommentedConfig;
@@ -11,35 +14,12 @@ import java.util.*;
 import static com.denisnumb.discord_chat_mod.config.ConfigComments.*;
 import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 
-public class DiscordGuildsConfig {
+public final class DiscordGuildsConfig {
+    private DiscordGuildsConfig() {}
+
     private static final Logger LOGGER = LogUtils.getLogger();
     public static List<DiscordGuildConfig> discordGuildConfigs;
-
-    public record SlashCommandPermissionsConfig(
-            Mode mode,
-            SlashCommandPermissions defaultPermissions,
-            Map<String, SlashCommandPermissions> roleMap
-    ) {
-        public enum Mode {
-            MERGE,
-            TOP_ROLE;
-
-            public static boolean isValid(String value) {
-                return value != null && switch (value.trim().toLowerCase()) {
-                    case "merge", "top-role" -> true;
-                    default -> false;
-                };
-            }
-
-            public static Mode fromString(String value) {
-                if (value == null) return MERGE;
-                return switch (value.trim().toLowerCase()) {
-                    case "top-role" -> TOP_ROLE;
-                    default -> MERGE;
-                };
-            }
-        }
-    }
+    public static final String SLASH_COMMAND_PERMISSIONS_EVERYONE_KEY = "@everyone";
 
     public record DiscordGuildConfig(
             String guildId,
@@ -48,11 +28,20 @@ public class DiscordGuildsConfig {
             boolean duplicateMessages,
             boolean enablePinnedStatusMessage,
             boolean enableSlashCommands,
-            SlashCommandPermissionsConfig slashCommandPermissionsConfig,
-            Map<String, String> channelOverrides
+            Map<String, SlashCommandPermissions> slashCommandPermissions,
+            Map<String, String> channelOverrides,
+            AccountLinkingGuildConfig accountLinking,
+            Map<String, String> modChannels
     ) { }
 
-    public static List<CommentedConfig> loadDiscordGuildsConfig(CommentedConfig commonConfig){
+    public record AccountLinkingGuildConfig(
+            String linkedRole,
+            boolean nicknameSync,
+            StringTemplate<TemplateTypes.LinkedMemberNickname> nicknameTemplate,
+            Map<String, String> roleSyncMapping
+    ) { }
+
+    public static List<CommentedConfig> load(CommentedConfig commonConfig){
         List<CommentedConfig> guildList = commonConfig.getOrElse("guilds", getDefaultGuildConfig(commonConfig));
         discordGuildConfigs = new ArrayList<>();
 
@@ -68,53 +57,15 @@ public class DiscordGuildsConfig {
             boolean enablePinnedStatusMessage = guildConfig.get("enablePinnedStatusMessage");
             boolean enableSlashCommands = guildConfig.get("enableSlashCommands");
 
-            CommentedConfig slashCommandPermissions = guildConfig.get("slashCommandPermissions");
-            SlashCommandPermissionsConfig.Mode slashCommandPermissionsMode
-                    = SlashCommandPermissionsConfig.Mode.fromString(slashCommandPermissions.get("mode"));
-            SlashCommandPermissions defaultSlashCommandPermissions = new SlashCommandPermissions(
-                    slashCommandPermissions.get("allow"),
-                    slashCommandPermissions.get("deny")
-            );
-
-            Map<String, SlashCommandPermissions> rolePermissionsMap = new LinkedHashMap<>();
-            for (CommentedConfig.Entry entry : slashCommandPermissions.entrySet()) {
-                if (entry.getValue() instanceof CommentedConfig roleConfig) {
-                    String roleName = entry.getKey();
-                    List<String> allow = roleConfig.getOrElse("allow", SLASH_COMMAND_PERMISSIONS_DEFAULT_ALLOW_DEFAULT);
-                    List<String> deny = roleConfig.getOrElse("deny",  SLASH_COMMAND_PERMISSIONS_DEFAULT_DENY_DEFAULT);
-                    rolePermissionsMap.put(roleName, new SlashCommandPermissions(allow, deny));
-                }
-            }
-
-            SlashCommandPermissionsConfig slashCommandPermissionsConfig = new SlashCommandPermissionsConfig(
-                    slashCommandPermissionsMode,
-                    defaultSlashCommandPermissions,
-                    rolePermissionsMap
-            );
+            Map<String, SlashCommandPermissions> slashCommandPermissions
+                    = loadSlashCommandPermissions(guildConfig.get("slashCommandPermissions"), guildId);
 
             CommentedConfig overrides = guildConfig.get("channelOverrides");
             boolean duplicateMessages = overrides.get("duplicateMessages");
-            Map<String, String> channelOverrides = new HashMap<>();
+            Map<String, String> channelOverrides = loadChannelOverrides(overrides, guildId);
 
-            for (CommentedConfig.Entry entry : overrides.entrySet()) {
-                if (entry.getKey().equals("duplicateMessages"))
-                    continue;
-
-                String key = entry.getKey();
-                String value = entry.getValue();
-
-                boolean valid = false;
-                for (ChannelCategory cat : ChannelCategory.values()) {
-                    if (cat.getConfigName().equalsIgnoreCase(key)) {
-                        valid = true;
-                        channelOverrides.put(cat.getConfigName(), value);
-                        break;
-                    }
-                }
-
-                if (!valid)
-                    LOGGER.error("Unknown channel key \"{}\" in channel overrides for guildId: {}", key, guildId);
-            }
+            AccountLinkingGuildConfig accountLinking = loadAccountLinkingConfig(guildConfig.get("accountLinking"), guildId);
+            Map<String, String> modChannels = loadModChannels(guildConfig.get("modChannels"), guildId);
 
             discordGuildConfigs.add(
                     new DiscordGuildConfig(
@@ -124,8 +75,10 @@ public class DiscordGuildsConfig {
                             duplicateMessages,
                             enablePinnedStatusMessage,
                             enableSlashCommands,
-                            slashCommandPermissionsConfig,
-                            channelOverrides
+                            slashCommandPermissions,
+                            channelOverrides,
+                            accountLinking,
+                            modChannels
                     )
             );
         }
@@ -147,15 +100,11 @@ public class DiscordGuildsConfig {
             addExampleRole = true;
         }
 
-        CommentedConfig slashCommandPermissions = guildConfig.get("slashCommandPermissions");
-        createFieldIfNotExists(slashCommandPermissions, guildId, "mode", SLASH_COMMAND_PERMISSIONS_MODE_DEFAULT, SLASH_COMMAND_PERMISSIONS_MODE_COMMENT);
-        if (!SlashCommandPermissionsConfig.Mode.isValid(slashCommandPermissions.get("mode"))){
-            LOGGER.warn("[guildId: {}] Invalid value for field \"slashCommandPermissions.mode\". Resetting to default ({})", guildId, SLASH_COMMAND_PERMISSIONS_MODE_DEFAULT);
-            slashCommandPermissions.set("mode", SLASH_COMMAND_PERMISSIONS_MODE_DEFAULT);
-        }
-        createFieldIfNotExists(slashCommandPermissions, guildId, "allow", SLASH_COMMAND_PERMISSIONS_DEFAULT_ALLOW_DEFAULT, SLASH_COMMAND_PERMISSIONS_DEFAULT_ALLOW_COMMENT);
-        createFieldIfNotExists(slashCommandPermissions, guildId, "deny", SLASH_COMMAND_PERMISSIONS_DEFAULT_DENY_DEFAULT, SLASH_COMMAND_PERMISSIONS_DEFAULT_DENY_COMMENT);
+        // Must run before anything reads the section: removes the legacy mode/allow/deny keys
+        migrateSlashCommandsConfig(guildConfig, guildId); // <= 2.7.0
+        migrateSlashCommandPermissionsToRolesOnly(guildConfig, guildId); // <= 2.8.0
 
+        CommentedConfig slashCommandPermissions = guildConfig.get("slashCommandPermissions");
         if (addExampleRole){
             CommentedConfig exampleRole = slashCommandPermissions.createSubConfig();
             createFieldIfNotExists(exampleRole, guildId, "allow", SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_ALLOW_DEFAULT, SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_ALLOW_COMMENT);
@@ -174,8 +123,24 @@ public class DiscordGuildsConfig {
         for (ChannelCategory category : ChannelCategory.values())
             createFieldIfNotExists(overrides, guildId, category.getConfigName(), OVERRIDE_CHANNEL_ID_DEFAULT, category.getConfigComment());
 
+        if (!guildConfig.contains("accountLinking")) {
+            LOGGER.info("[guildId: {}] Adding missing section \"{}\"", guildId, "accountLinking");
+            guildConfig.set("accountLinking", guildConfig.createSubConfig());
+            guildConfig.setComment("accountLinking", GUILD_ACCOUNT_LINKING_COMMENT);
+        }
+
+        CommentedConfig accountLinking = guildConfig.get("accountLinking");
+        createFieldIfNotExists(accountLinking, guildId, "linkedRole", GUILD_ACCOUNT_LINKING_LINKED_ROLE_DEFAULT, GUILD_ACCOUNT_LINKING_LINKED_ROLE_COMMENT);
+        createFieldIfNotExists(accountLinking, guildId, "nicknameSync", GUILD_ACCOUNT_LINKING_NICKNAME_SYNC_DEFAULT, GUILD_ACCOUNT_LINKING_NICKNAME_SYNC_COMMENT);
+        createFieldIfNotExists(accountLinking, guildId, "nicknameTemplate", GUILD_ACCOUNT_LINKING_NICKNAME_TEMPLATE_DEFAULT, GUILD_ACCOUNT_LINKING_NICKNAME_TEMPLATE_COMMENT);
+        if (!(accountLinking.get("roleSyncMapping") instanceof CommentedConfig)) {
+            accountLinking.set("roleSyncMapping", accountLinking.createSubConfig());
+            accountLinking.setComment("roleSyncMapping", GUILD_ACCOUNT_LINKING_ROLE_SYNC_MAPPING_COMMENT);
+        }
+
+        ensureModChannels(guildConfig, guildId);
+
         // Migrate from old config versions
-        migrateSlashCommandsConfig(guildConfig, guildId);
         migrateScreenshotChannelId(guildConfig, guildId);
     }
 
@@ -201,13 +166,6 @@ public class DiscordGuildsConfig {
         exampleServer.setComment("enableSlashCommands",ENABLE_SLASH_COMMANDS_COMMENT);
 
         CommentedConfig slashCommandPermissions = exampleServer.createSubConfig();
-        slashCommandPermissions.set("mode", SLASH_COMMAND_PERMISSIONS_MODE_DEFAULT);
-        slashCommandPermissions.setComment("mode", SLASH_COMMAND_PERMISSIONS_MODE_COMMENT);
-        slashCommandPermissions.set("allow", SLASH_COMMAND_PERMISSIONS_DEFAULT_ALLOW_DEFAULT);
-        slashCommandPermissions.setComment("allow", SLASH_COMMAND_PERMISSIONS_DEFAULT_ALLOW_COMMENT);
-        slashCommandPermissions.set("deny", SLASH_COMMAND_PERMISSIONS_DEFAULT_DENY_DEFAULT);
-        slashCommandPermissions.setComment("deny", SLASH_COMMAND_PERMISSIONS_DEFAULT_DENY_COMMENT);
-
         CommentedConfig exampleRole = slashCommandPermissions.createSubConfig();
         exampleRole.set("allow", SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_ALLOW_DEFAULT);
         exampleRole.setComment("allow", SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_ALLOW_COMMENT);
@@ -234,6 +192,188 @@ public class DiscordGuildsConfig {
         commonConfig.add("guilds", guildList);
 
         return guildList;
+    }
+
+    public static void ensureModChannels(CommentedConfig guildConfig, String guildId) {
+        if (!(guildConfig.get("modChannels") instanceof CommentedConfig)) {
+            guildConfig.set("modChannels", guildConfig.createSubConfig());
+            guildConfig.setComment("modChannels", MOD_CHANNELS_COMMENT);
+        }
+
+        CommentedConfig modChannels = guildConfig.get("modChannels");
+        for (ApiRegistry.ChannelDefinition channel : ApiRegistry.getChannels())
+            createFieldIfNotExists(modChannels, guildId, channel.key().toString(), OVERRIDE_CHANNEL_ID_DEFAULT, channel.configComment());
+    }
+
+    private static Map<String, String> loadModChannels(CommentedConfig section, String guildId) {
+        Map<String, String> result = new HashMap<>();
+
+        for (CommentedConfig.Entry entry : section.entrySet()) {
+            Object value = entry.getValue();
+            if (value instanceof String || value instanceof Number)
+                result.put(entry.getKey(), String.valueOf(value).trim());
+            else
+                LOGGER.warn("[guildId: {}] Ignoring \"{}.{}\": the value must be a channel id string", guildId, "modChannels", entry.getKey());
+        }
+
+        return result;
+    }
+
+    private static boolean isEveryoneKey(String key, String guildId) {
+        return key.equals(guildId) || key.equalsIgnoreCase(SLASH_COMMAND_PERMISSIONS_EVERYONE_KEY);
+    }
+
+    private static Map<String, SlashCommandPermissions> loadSlashCommandPermissions(CommentedConfig section, String guildId) {
+        Map<String, SlashCommandPermissions> permissions = new LinkedHashMap<>();
+
+        for (CommentedConfig.Entry entry : section.entrySet()) {
+            if (!(entry.getValue() instanceof CommentedConfig roleConfig)) {
+                LOGGER.warn("[guildId: {}] Ignoring \"slashCommandPermissions.{}\": permissions are defined only inside role sections, e.g. [guilds.slashCommandPermissions.RoleName]", guildId, entry.getKey());
+                continue;
+            }
+
+            String key = isEveryoneKey(entry.getKey(), guildId) ? guildId : entry.getKey();
+            List<String> allow = roleConfig.getOrElse("allow", SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_ALLOW_DEFAULT);
+            List<String> deny = roleConfig.getOrElse("deny", SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_DENY_DEFAULT);
+
+            if (permissions.putIfAbsent(key, new SlashCommandPermissions(allow, deny)) != null)
+                LOGGER.warn("[guildId: {}] Section \"{}\" duplicates another @everyone section (guild ID / \"@everyone\"). Only the first one is used", guildId, entry.getKey());
+        }
+
+        return permissions;
+    }
+
+    private static AccountLinkingGuildConfig loadAccountLinkingConfig(CommentedConfig section, String guildId) {
+        String linkedRole = String.valueOf(section.getOrElse("linkedRole", GUILD_ACCOUNT_LINKING_LINKED_ROLE_DEFAULT)).trim();
+        boolean nicknameSync = section.getOrElse("nicknameSync", GUILD_ACCOUNT_LINKING_NICKNAME_SYNC_DEFAULT);
+        String nicknameTemplate = String.valueOf(section.getOrElse("nicknameTemplate", GUILD_ACCOUNT_LINKING_NICKNAME_TEMPLATE_DEFAULT));
+        if (nicknameTemplate.isBlank())
+            nicknameTemplate = GUILD_ACCOUNT_LINKING_NICKNAME_TEMPLATE_DEFAULT;
+
+        Map<String, String> roleSyncMapping = new LinkedHashMap<>();
+        CommentedConfig mapping = section.get("roleSyncMapping");
+        for (CommentedConfig.Entry entry : mapping.entrySet()) {
+            if (entry.getValue() instanceof String group && !group.isBlank())
+                roleSyncMapping.put(entry.getKey().trim(), group.trim());
+            else
+                LOGGER.warn("[guildId: {}] Ignoring \"accountLinking.roleSyncMapping.{}\": the value must be a group name string", guildId, entry.getKey());
+        }
+
+        return new AccountLinkingGuildConfig(
+                linkedRole,
+                nicknameSync,
+                new StringTemplate<>(nicknameTemplate),
+                Collections.unmodifiableMap(roleSyncMapping)
+        );
+    }
+
+    private static Map<String, String> loadChannelOverrides(CommentedConfig overrides, String guildId) {
+        Map<String, String> channelOverrides = new HashMap<>();
+
+        for (CommentedConfig.Entry entry : overrides.entrySet()) {
+            if (entry.getKey().equals("duplicateMessages"))
+                continue;
+
+            String key = entry.getKey();
+            String value = entry.getValue();
+
+            boolean valid = false;
+            for (ChannelCategory cat : ChannelCategory.values()) {
+                if (cat.getConfigName().equalsIgnoreCase(key)) {
+                    valid = true;
+                    channelOverrides.put(cat.getConfigName(), value);
+                    break;
+                }
+            }
+
+            if (!valid)
+                LOGGER.error("Unknown channel key \"{}\" in channel overrides for guildId: {}", key, guildId);
+        }
+
+        return channelOverrides;
+    }
+
+    // ==============================================================================
+    //                                  MIGRATIONS
+    // ==============================================================================
+
+    private static final List<String> LEGACY_SLASH_PERMISSION_KEYS = List.of("mode", "allow", "deny");
+
+    private static boolean hasLegacyKeys(CommentedConfig permissions) {
+        return permissions != null && LEGACY_SLASH_PERMISSION_KEYS.stream().anyMatch(key -> isLegacyValue(permissions, key));
+    }
+
+    private static boolean isLegacyValue(CommentedConfig permissions, String key) {
+        Object value = permissions.get(key);
+        return value != null && !(value instanceof CommentedConfig);
+    }
+
+    private static List<String> readLegacyList(CommentedConfig permissions, String key) {
+        Object value = permissions.get(key);
+        return value instanceof List<?> list ? list.stream().map(String::valueOf).toList() : List.of();
+    }
+
+    /**
+     * Migration method for configs generated with version 2.8.0 or less.
+     * @since 2.9.0
+     */
+    private static void migrateSlashCommandPermissionsToRolesOnly(CommentedConfig guildConfig, String guildId) {
+        CommentedConfig permissions = guildConfig.get("slashCommandPermissions");
+        if (!hasLegacyKeys(permissions))
+            return;
+
+        Object modeRaw = permissions.get("mode");
+        boolean topRole = modeRaw instanceof String mode && mode.trim().equalsIgnoreCase("top-role");
+        List<String> legacyAllow = readLegacyList(permissions, "allow");
+        List<String> legacyDeny = readLegacyList(permissions, "deny");
+
+        for (String key : LEGACY_SLASH_PERMISSION_KEYS)
+            if (isLegacyValue(permissions, key))
+                permissions.remove(key);
+
+        boolean hasEveryoneSection = permissions.entrySet().stream()
+                .anyMatch(e -> e.getValue() instanceof CommentedConfig && isEveryoneKey(e.getKey(), guildId));
+
+        if (!legacyAllow.isEmpty() || !legacyDeny.isEmpty()) {
+            if (hasEveryoneSection) {
+                LOGGER.warn("[guildId: {}] Legacy \"slashCommandPermissions.allow/deny\" were removed without migration: they were never applied because an @everyone section already exists", guildId);
+            } else {
+                CommentedConfig everyone = permissions.createSubConfig();
+                everyone.set("allow", legacyAllow);
+                everyone.set("deny", legacyDeny);
+                permissions.set(SLASH_COMMAND_PERMISSIONS_EVERYONE_KEY, everyone);
+
+                LOGGER.info("[guildId: {}] Migrating \"slashCommandPermissions.allow/deny\" → \"slashCommandPermissions.{}\"", guildId, SLASH_COMMAND_PERMISSIONS_EVERYONE_KEY);
+                if (!topRole)
+                    LOGGER.warn("[guildId: {}] These permissions now apply to ALL members, including those who have other configured roles. Please review the \"{}\" section", guildId, SLASH_COMMAND_PERMISSIONS_EVERYONE_KEY);
+            }
+        }
+
+        if (topRole) {
+            List<String> patchedRoles = new ArrayList<>();
+
+            for (CommentedConfig.Entry entry : permissions.entrySet()) {
+                if (!(entry.getValue() instanceof CommentedConfig roleConfig))
+                    continue;
+                if (isEveryoneKey(entry.getKey(), guildId))
+                    continue;
+
+                List<String> allow = roleConfig.getOrElse("allow", SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_ALLOW_DEFAULT);
+                List<String> deny = roleConfig.getOrElse("deny", SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_DENY_DEFAULT);
+                if (allow.contains("*") || deny.contains("*"))
+                    continue;
+
+                List<String> newDeny = new ArrayList<>(deny);
+                newDeny.add("*");
+                roleConfig.set("deny", newDeny);
+
+                patchedRoles.add(entry.getKey());
+            }
+
+            LOGGER.info("[guildId: {}] Option \"slashCommandPermissions.mode\" was removed (permissions are always merged by role priority). To keep the former \"top-role\" behaviour, \"*\" was added to deny of roles: {}", guildId, patchedRoles);
+        }
+
+        LOGGER.info("[guildId: {}] Legacy keys \"slashCommandPermissions.mode/allow/deny\" were removed. Permissions are now defined only in role sections", guildId);
     }
 
     /**

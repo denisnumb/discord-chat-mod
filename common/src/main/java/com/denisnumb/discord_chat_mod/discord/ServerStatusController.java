@@ -1,16 +1,20 @@
 package com.denisnumb.discord_chat_mod.discord;
 
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
-import com.denisnumb.discord_chat_mod.config.IConfigProvider;
-import com.denisnumb.discord_chat_mod.discord.chat_style.MessageType;
-import com.denisnumb.discord_chat_mod.chat_style.Parameters;
+import com.denisnumb.discord_chat_mod.compat.vanish.VanishCompatProvider;
+import com.denisnumb.discord_chat_mod.config.configs.CommonConfig;
+import com.denisnumb.discord_chat_mod.config.configs.DiscordChatStyleConfig;
+import com.denisnumb.discord_chat_mod.discord.chat.model.DiscordMessageBody;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageFormatter;
+import com.denisnumb.discord_chat_mod.discord.chat.template.StringTemplate;
+import com.denisnumb.discord_chat_mod.discord.chat.template.TemplateTypes;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordGuildContext;
+import com.denisnumb.discord_chat_mod.locale.DiscordLocaleProvider;
 import com.mojang.logging.LogUtils;
 import net.dv8tion.jda.api.entities.Activity;
 import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.requests.restaction.pagination.PinnedMessagePaginationAction;
+import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -24,15 +28,12 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.*;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslate;
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.*;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.COUNTER;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.PLAYER;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.*;
-import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.*;
+import static com.denisnumb.discord_chat_mod.chat.template.TemplateParameter.PLAYER;
+import static com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender.*;
 
-public class ServerStatusController {
+public final class ServerStatusController {
+    private ServerStatusController() {}
+
     private static List<@Nullable Message> serverStatusMessages;
     @Nullable
     private static ScheduledExecutorService scheduler;
@@ -55,9 +56,9 @@ public class ServerStatusController {
 
         Map<DiscordGuildContext, Optional<Message>> existingStatusMessages = findPinnedStatusMessages();
         serverStatusMessages = existingStatusMessages.entrySet().stream().map(entry ->
-                entry.getValue().orElseGet(() ->
-                        sendPinnedStatusMessage(entry.getKey(), createServerStatusMessageComponents()).orElse(null)
-                )
+            entry.getValue().orElseGet(() ->
+                    sendPinnedStatusMessage(entry.getKey(), createServerStatusMessageBody()).orElse(null)
+            )
         ).toList();
 
         for (Message statusMessage : serverStatusMessages){
@@ -82,33 +83,25 @@ public class ServerStatusController {
         {
             serverStatusMessages.forEach(statusMessage -> {
                 if (statusMessage != null)
-                    editMessage(statusMessage, getDiscordMessageComponents(MessageType.PINNED_STATUS_UNAVAILABLE, Map.of()).orElseThrow());
+                    editMessage(statusMessage, DiscordMessageFormatter.formatPinnedStatusUnavailableMessage());
             });
         }
     }
 
-    public static DiscordMessageComponents createServerStatusMessageComponents() {
-        return getServerPlayerCount(server) == 0
-                ? getDiscordMessageComponents(MessageType.PINNED_STATUS_AVAILABLE, Map.of()).orElseThrow()
-                : getDiscordMessageComponents(
-                MessageType.PINNED_STATUS_PLAYERS,
-                Map.of(
-                        Parameters.ONLINE_PLAYERS, getOnlineCountString(),
-                        Parameters.PLAYER_LIST, buildPlayerList(),
-                        Parameters.PLAYER_COUNT, String.valueOf(getServerPlayerCount(server)),
-                        Parameters.MAX_PLAYERS, String.valueOf(getServerMaxPlayers(server))
-                )
-        ).orElseThrow();
+    public static DiscordMessageBody createServerStatusMessageBody() {
+        int visiblePlayerCount = VanishCompatProvider.getVisiblePlayerCount(server);
+        return visiblePlayerCount == 0
+                ? DiscordMessageFormatter.formatPinnedStatusAvailableMessage()
+                : DiscordMessageFormatter.formatPinnedStatusOnlinePlayersMessage(buildPlayerList(), visiblePlayerCount, getServerMaxPlayers(server));
     }
 
     private static String buildPlayerList(){
-        IConfigProvider config = ConfigProvider.getConfig();
         int maxNicknames = 50;
 
-        String[] players = getServerPlayerNames(server);
-        String delimiter = config.discordPinnedStatusMessagePlayerListDelimiter();
-        String nicknameStyle = config.discordPinnedStatusMessagePlayerListNicknameStyle();
-        boolean escapeUnderscore = shouldEscape(nicknameStyle);
+        String[] players = VanishCompatProvider.getVisiblePlayerNames(server);
+        String delimiter = DiscordChatStyleConfig.PINNED_STATUS_MESSAGE_PLAYER_LIST_DELIMITER.get();
+        StringTemplate<TemplateTypes.PlayerListNickname> nicknameStyle = DiscordChatStyleConfig.PINNED_STATUS_MESSAGE_PLAYER_LIST_NICKNAME_TEMPLATE.get();
+        boolean escapeUnderscore = shouldEscape(nicknameStyle.rawTemplate());
 
         String result = IntStream.range(0, Math.min(maxNicknames, players.length))
                 .mapToObj(i -> {
@@ -117,9 +110,7 @@ public class ServerStatusController {
                         player = player.replace("_", "\\_");
                     }
 
-                    return nicknameStyle
-                            .replace(PLAYER, player)
-                            .replace(COUNTER, String.valueOf(i + 1));
+                    return nicknameStyle.applyParameters(new TemplateTypes.PlayerListNickname.Params(player, i + 1));
                 })
                 .collect(Collectors.joining(delimiter));
 
@@ -130,7 +121,7 @@ public class ServerStatusController {
     }
 
     private static boolean shouldEscape(String style) {
-        int playerIndex = style.indexOf(PLAYER);
+        int playerIndex = style.indexOf(PLAYER.getPlaceholder());
         if (playerIndex == -1)
             return true;
 
@@ -149,11 +140,11 @@ public class ServerStatusController {
         if (isDiscordConnected()){
             serverStatusMessages.forEach(statusMessage -> {
                 if (statusMessage != null)
-                    editMessage(statusMessage, createServerStatusMessageComponents());
+                    editMessage(statusMessage, createServerStatusMessageBody());
             });
         }
 
-        if (ConfigProvider.getConfig().isBotPresenceStatusEnabled()) {
+        if (CommonConfig.ENABLE_BOT_PRESENCE_STATUS.get()) {
             jda.getPresence().setActivity(Activity.customStatus(getOnlineCountString()));
         } else {
             jda.getPresence().setActivity(null);
@@ -161,25 +152,29 @@ public class ServerStatusController {
     }
 
     private static String getOnlineCountString() {
-        return String.format(
-                getTranslate(ONLINE_PLAYERS),
-                getServerPlayerCount(server),
+        return DiscordLocaleProvider.Server.Status.onlinePlayers(
+                VanishCompatProvider.getVisiblePlayerCount(server),
                 getServerMaxPlayers(server)
         );
     }
 
-    public static Optional<Message> sendPinnedStatusMessage(DiscordGuildContext guildContext, DiscordMessageComponents messageComponents) {
+    private static int getServerMaxPlayers(@Nullable MinecraftServer server) {
+        if (server != null && server.getPlayerList() != null)
+            return server.getMaxPlayers();
+
+        return 20;
+    }
+
+    public static Optional<Message> sendPinnedStatusMessage(DiscordGuildContext guildContext, DiscordMessageBody body) {
         if (!guildContext.enablePinnedStatusMessage)
             return Optional.empty();
 
-        GuildMessageChannel channel = guildContext.getChannel(ChannelCategory.PINNED_STATUS);
-        return prepareDiscordMessage(channel, messageComponents)
-                .flatMap(mca -> sendDiscordMessage(mca, channel, true));
+        return sendChannelMessage(guildContext.getChannel(ChannelCategory.PINNED_STATUS), true, body, null);
     }
 
     private static Map<DiscordGuildContext, Optional<Message>> findPinnedStatusMessages() {
         try {
-            return DiscordChannelRegistry.getAllContexts()
+            return DiscordGuildRegistry.getAllContexts()
                     .stream()
                     .map(ctx -> {
                         Optional<Message> statusMessage = ctx.getChannel(ChannelCategory.PINNED_STATUS).retrievePinnedMessages()

@@ -1,7 +1,7 @@
 package com.denisnumb.discord_chat_mod.discord.data_providers;
 
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
-import com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry;
+import com.denisnumb.discord_chat_mod.config.configs.CommonConfig;
+import com.denisnumb.discord_chat_mod.discord.DiscordGuildRegistry;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordUserData;
 import net.dv8tion.jda.api.OnlineStatus;
@@ -14,7 +14,9 @@ import java.util.stream.Stream;
 
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.isDiscordConnected;
 
-public class ChannelMembersProvider {
+public final class ChannelMembersProvider {
+    private ChannelMembersProvider() {}
+
     private static long lastGetChannelMembers = 0;
     private static List<Member> cachedMembersList;
     public static List<DiscordUserData> CLIENT_MEMBER_CACHE = List.of();
@@ -27,7 +29,7 @@ public class ChannelMembersProvider {
         if (!isDiscordConnected())
             return List.of();
 
-        boolean mentionBots = ConfigProvider.getConfig().mentionBots();
+        boolean mentionBots = CommonConfig.MENTION_BOTS.get();
 
         return getList(channelCategoryToParseMembers).stream()
                 .filter(member -> mentionBots || !member.getUser().isBot())
@@ -41,7 +43,7 @@ public class ChannelMembersProvider {
     }
 
     public static String getMemberDisplayName(Member member){
-        return DiscordChannelRegistry.getAllContexts().size() > 1
+        return DiscordGuildRegistry.getAllContexts().size() > 1
                 ? member.getUser().getEffectiveName()
                 : member.getEffectiveName();
     }
@@ -51,7 +53,7 @@ public class ChannelMembersProvider {
             return cachedMembersList;
         lastGetChannelMembers = System.currentTimeMillis();
 
-        List<Member> members = DiscordChannelRegistry.getAllContexts()
+        List<Member> members = DiscordGuildRegistry.getAllContexts()
                 .stream()
                 .flatMap(guildContext -> {
                     var channel = guildContext.getDefaultChannelIfCategoryDisabled(channelCategoryToParseMembers);

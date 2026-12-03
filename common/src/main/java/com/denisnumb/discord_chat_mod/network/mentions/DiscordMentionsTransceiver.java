@@ -4,6 +4,8 @@ import com.denisnumb.discord_chat_mod.discord.data_providers.ChannelMembersProvi
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordUserData;
 import com.denisnumb.discord_chat_mod.network.BigPacketsTransceiver;
+import com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.DiscordMentionsPartPacket;
+import com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.RequestDiscordMentionsPacket;
 import com.denisnumb.discord_chat_mod.network.PlatformPacketDistributor;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -19,9 +21,9 @@ import java.util.List;
 import java.util.Map;
 
 
-import static com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.*;
+public final class DiscordMentionsTransceiver {
+    private DiscordMentionsTransceiver() {}
 
-public class DiscordMentionsTransceiver {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<Long, ArrayList<byte[]>> receivedParts = new HashMap<>();
     private static final Gson gson = new Gson();

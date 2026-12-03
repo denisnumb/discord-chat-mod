@@ -1,9 +1,12 @@
 package com.denisnumb.discord_chat_mod.commands.vanilla;
 
+import com.denisnumb.discord_chat_mod.compat.vanish.VanishCompatProvider;
 import com.denisnumb.discord_chat_mod.MinecraftEvents;
-import com.denisnumb.discord_chat_mod.chat_style.CustomChatTypeRegistry;
-import com.denisnumb.discord_chat_mod.chat_style.MinecraftChatStyleProvider;
-import com.denisnumb.discord_chat_mod.discord.chat_style.MessageType;
+import com.denisnumb.discord_chat_mod.chat.CommonMessageFormatter;
+import com.denisnumb.discord_chat_mod.chat.model.MinecraftMessageContext;
+import com.denisnumb.discord_chat_mod.chat.CustomChatTypeRegistry;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageFormatter;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
@@ -13,19 +16,14 @@ import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.PlayerChatMessage;
 
-import java.util.Map;
+import static com.denisnumb.discord_chat_mod.chat.CommonMessageFormatter.formatMessage;
+import static com.denisnumb.discord_chat_mod.chat.CustomChatTypeRegistry.buildBound;
+import static com.denisnumb.discord_chat_mod.discord.DiscordGuildRegistry.getAllContexts;
+import static com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender.*;
 
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.ProcessChatMessageResult;
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.processChatMessage;
-import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.mergeMaps;
-import static com.denisnumb.discord_chat_mod.chat_style.CustomChatTypeRegistry.buildBound;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.MESSAGE;
-import static com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry.getAllContexts;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.handleDiscord;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.sendMessageFromServer;
-import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.*;
+public final class SayCommand {
+    private SayCommand() {}
 
-public class SayCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher){
         dispatcher.register(
                 Commands.literal("say")
@@ -34,21 +32,23 @@ public class SayCommand {
                                 .executes(context -> {
                                     MessageArgument.resolveChatMessage(context, "message", (resolvedMessage) -> {
                                         CommandSourceStack source = context.getSource();
-                                        ProcessChatMessageResult chatMessage
-                                                = processChatMessage(resolvedMessage.decoratedContent().getString(), ChannelCategory.SAY_COMMAND);
+                                        CommonMessageFormatter.FormattedMessage chatMessage
+                                                = formatMessage(resolvedMessage.decoratedContent().getString(), ChannelCategory.SAY_COMMAND);
 
-                                        handleDiscord(() -> {
-                                            Map<String, String> parameters = mergeMaps(Map.of(MESSAGE, chatMessage.forDiscord()), buildPlayerParameters(source));
-                                            getDiscordMessageComponents(MessageType.SAY_COMMAND, parameters)
-                                                    .ifPresent(components -> sendMessageFromServer(ChannelCategory.SAY_COMMAND, getAllContexts(), components));
-                                        });
+                                        if (!VanishCompatProvider.isVanished(source.getEntity())) {
+                                            handleDiscord(() -> DiscordMessageSender.sendMessageFromServer(
+                                                    ChannelCategory.SAY_COMMAND,
+                                                    getAllContexts(),
+                                                    DiscordMessageFormatter.formatSayCommandMessage(source, chatMessage.forDiscord())
+                                            ));
+                                        }
 
                                         Component senderComponent = source.getDisplayName();
                                         Component messageContent = chatMessage.forMinecraft();
 
-                                        MinecraftEvents.handleChatMessage(
+                                        MinecraftEvents.handleBoundChatMessage(
                                                 CustomChatTypeRegistry.SAY_COMMAND,
-                                                new MinecraftChatStyleProvider.ChatMessageComponents(senderComponent, messageContent, null, source.getEntity())
+                                                new MinecraftMessageContext(senderComponent, messageContent, null, source.getEntity())
                                         ).ifPresentOrElse(
                                                 styledContent -> {
                                                     ChatType.Bound styledBound = buildBound(CustomChatTypeRegistry.SAY_COMMAND, source.registryAccess(), senderComponent, messageContent);

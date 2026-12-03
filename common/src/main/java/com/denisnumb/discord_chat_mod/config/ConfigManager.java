@@ -1,5 +1,7 @@
 package com.denisnumb.discord_chat_mod.config;
 
+import com.denisnumb.discord_chat_mod.config.configs.*;
+import com.denisnumb.discord_chat_mod.emoji.EmojiLayoutCache;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import org.jetbrains.annotations.Nullable;
@@ -8,20 +10,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.function.Consumer;
 
-import static com.denisnumb.discord_chat_mod.config.configs.ClientConfig.loadClientConfig;
-import static com.denisnumb.discord_chat_mod.config.configs.CommonConfig.loadCommonConfig;
-import static com.denisnumb.discord_chat_mod.config.configs.DiscordChatStyleConfig.loadDiscordChatStyleConfig;
-import static com.denisnumb.discord_chat_mod.config.configs.DiscordGuildsConfig.loadDiscordGuildsConfig;
-import static com.denisnumb.discord_chat_mod.config.configs.DiscordProxyConfig.loadDiscordProxyConfig;
-import static com.denisnumb.discord_chat_mod.config.configs.LogsConfig.loadLogsConfig;
-import static com.denisnumb.discord_chat_mod.config.configs.MinecraftChatStyleConfig.loadMinecraftChatStyleConfig;
-import static com.denisnumb.discord_chat_mod.config.configs.WebhookModeConfig.loadWebhookModeConfig;
+public final class ConfigManager {
+    private ConfigManager() {}
 
-public class ConfigManager {
     private static final String CONFIG_DIR_NAME = "config";
     private static final String COMMON_PATH = "discord_chat_mod-common.toml";
     private static final String CLIENT_PATH = "discord_chat_mod-client.toml";
+    private static final Object COMMON_LOCK = new Object();
+    private static @Nullable CommentedFileConfig loadedCommonConfig;
 
     public static void load(boolean loadClient) {
         loadCommon();
@@ -62,7 +60,23 @@ public class ConfigManager {
         config.remove("enableSlashCommands");
     }
 
+    public static void editCommon(Consumer<CommentedConfig> editor) {
+        synchronized (COMMON_LOCK) {
+            if (loadedCommonConfig == null)
+                return;
+
+            editor.accept(loadedCommonConfig);
+            loadedCommonConfig.save();
+        }
+    }
+
     private static void loadCommon() {
+        synchronized (COMMON_LOCK) {
+            loadedCommonConfig = loadCommonFile();
+        }
+    }
+
+    private static CommentedFileConfig loadCommonFile() {
         CommentedFileConfig commonConfig = CommentedFileConfig.builder(getConfigFile(COMMON_PATH))
                 .autosave()
                 .preserveInsertionOrder()
@@ -71,16 +85,21 @@ public class ConfigManager {
 
         commonConfig.load();
 
-        loadCommonConfig(commonConfig);
-        commonConfig.set("guilds", loadDiscordGuildsConfig(commonConfig));
-        commonConfig.set("logsConfig", loadLogsConfig(commonConfig));
-        commonConfig.set("webhookModeConfig", loadWebhookModeConfig(commonConfig));
-        commonConfig.set("discordProxyConfig", loadDiscordProxyConfig(commonConfig));
-        commonConfig.set("minecraftChatStyle", loadMinecraftChatStyleConfig(commonConfig));
-        commonConfig.set("discordChatStyle", loadDiscordChatStyleConfig(commonConfig));
+        CommonConfig.load(commonConfig);
+        commonConfig.set("guilds", DiscordGuildsConfig.load(commonConfig));
+        commonConfig.set("accountLinking", AccountLinkingConfig.load(commonConfig));
+        commonConfig.set("logsConfig", LogsConfig.load(commonConfig));
+        commonConfig.set("webhookModeConfig", WebhookModeConfig.load(commonConfig));
+        commonConfig.set("discordProxyConfig", DiscordProxyConfig.load(commonConfig));
+        commonConfig.set("webMap", WebMapConfig.load(commonConfig));
+        commonConfig.set("minecraftChatStyle", MinecraftChatStyleConfig.load(commonConfig));
+        commonConfig.set("discordChatStyle", DiscordChatStyleConfig.load(commonConfig));
+        commonConfig.set(ApiConfig.SECTION_KEY, ApiConfig.load(commonConfig));
+        commonConfig.setComment(ApiConfig.SECTION_KEY, ConfigComments.API_SECTION_COMMENT);
         removeDeprecatedParameters(commonConfig);
 
         commonConfig.save();
+        return commonConfig;
     }
 
     private static void loadClient() {
@@ -91,7 +110,9 @@ public class ConfigManager {
                 .build();
 
         clientConfig.load();
-        loadClientConfig(clientConfig);
+        ClientConfig.load(clientConfig);
         clientConfig.save();
+
+        EmojiLayoutCache.onClientConfigChanged();
     }
 }

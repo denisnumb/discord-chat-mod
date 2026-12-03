@@ -6,8 +6,8 @@
   "mixins": [
     "CommandsMixin",
     "PerformCommandMixin",
+    "PlayerListLoginMixin",
     "chat_style.ServerGamePacketListenerImplMixin",
-    "chat_style.CombatTrackerAccessorMixin",
     "chat_style.TamableAnimalMixin",
     "chat_style.ServerPlayerMixin",
     "chat_style.PlayerListMixin",
@@ -26,7 +26,9 @@
     "EditBoxMixin",
     "SuggestionsListAccessorMixin",
     "ScreenshotMixin",
-    "ClientPacketListenerMixin"
+    "ClientPacketListenerMixin",
+    "StringSplitterMixin",
+    "GuiMessageLineMixin"
   ],
   "injectors": {
     "defaultRequire": 1

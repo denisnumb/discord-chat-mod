@@ -8,7 +8,9 @@ import net.minecraft.server.level.ServerPlayer;
 
 import static com.denisnumb.discord_chat_mod.network.CustomPayloadPackets.*;
 
-public class PacketHandler {
+public final class PacketHandler {
+    private PacketHandler() {}
+
     public static void handleDiscordStickersPacket(final DiscordStickersPartPacket data) {
         DiscordStickersTransceiver.receiveDiscordStickersPart(data);
     }

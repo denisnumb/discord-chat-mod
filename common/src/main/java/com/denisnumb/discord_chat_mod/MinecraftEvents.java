@@ -1,47 +1,51 @@
 package com.denisnumb.discord_chat_mod;
-import com.denisnumb.discord_chat_mod.chat_style.MinecraftChatStyleProvider;
-import com.denisnumb.discord_chat_mod.commands.MentionCommand;
-import com.denisnumb.discord_chat_mod.commands.ReloadConfigCommand;
-import com.denisnumb.discord_chat_mod.commands.SendStickerCommand;
+
+import com.denisnumb.discord_chat_mod.chat.model.MinecraftMessageContext;
+import com.denisnumb.discord_chat_mod.chat.MinecraftMessageFormatter;
+import com.denisnumb.discord_chat_mod.chat.model.DeathMessageComponents;
+import com.denisnumb.discord_chat_mod.commands.*;
 import com.denisnumb.discord_chat_mod.commands.set_avatar.SetAvatarCommand;
 import com.denisnumb.discord_chat_mod.commands.vanilla.*;
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
-import com.denisnumb.discord_chat_mod.config.IConfigProvider;
-import com.denisnumb.discord_chat_mod.discord.chat_style.MessageType;
+import com.denisnumb.discord_chat_mod.config.configs.AccountLinkingConfig;
+import com.denisnumb.discord_chat_mod.config.configs.LogsConfig;
+import com.denisnumb.discord_chat_mod.config.configs.MinecraftChatStyleConfig;
+import com.denisnumb.discord_chat_mod.config.configs.WebhookModeConfig;
+import com.denisnumb.discord_chat_mod.discord.chat.model.DiscordMessageBody;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageFormatter;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
-import com.google.gson.JsonObject;
+import com.denisnumb.discord_chat_mod.linking.AccountLinking;
+import com.denisnumb.discord_chat_mod.linking.commands.DiscordLinkCommand;
+import com.denisnumb.discord_chat_mod.utils.MinecraftIconParser;
+import com.denisnumb.discord_chat_mod.utils.MinecraftIconParser.MinecraftIcon;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.network.chat.ChatType;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.*;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.damagesource.CombatEntry;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import com.denisnumb.discord_chat_mod.compat.vanish.VanishCompatProvider;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.NotNull;
 
-import static com.denisnumb.discord_chat_mod.advancement.AdvancementIconParser.parseAdvancementIcon;
-import static com.denisnumb.discord_chat_mod.advancement.AdvancementParser.*;
-import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.mergeMaps;
-import static com.denisnumb.discord_chat_mod.chat_style.MinecraftChatStyleProvider.*;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.*;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.*;
+import static com.denisnumb.discord_chat_mod.utils.MinecraftIconParser.parseAdvancementIcon;
+import static com.denisnumb.discord_chat_mod.discord.DiscordGuildRegistry.getAllContexts;
+import static com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender.*;
 import static com.denisnumb.discord_chat_mod.discord.ServerStatusController.updateServerStatusWithDelay;
-import static com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry.*;
-import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.*;
 
-public class MinecraftEvents {
+public final class MinecraftEvents {
+    private MinecraftEvents() {}
+
     public static void handleRegisterCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         MentionCommand.register(dispatcher);
         SendStickerCommand.register(dispatcher);
+        ShowItemCommand.register(dispatcher);
         ReloadConfigCommand.register(dispatcher);
         SayCommand.register(dispatcher);
         TellrawCommand.register(dispatcher, context);
@@ -49,36 +53,43 @@ public class MinecraftEvents {
         EmoteCommand.register(dispatcher);
         TeamMsgCommand.register(dispatcher);
 
-        IConfigProvider config = ConfigProvider.getConfig();
-        if (config.isSetAvatarUrlCommandEnabled())
+        if (WebhookModeConfig.ENABLE_SET_AVATAR_URL_COMMAND.get())
             SetAvatarCommand.register(dispatcher);
+
+        if (AccountLinkingConfig.ENABLED.get())
+            DiscordLinkCommand.register(dispatcher);
     }
 
-    public static Optional<Component> handleChatMessage(ResourceKey<ChatType> chatType, MinecraftChatStyleProvider.ChatMessageComponents components) {
-        if (ConfigProvider.getConfig().isMinecraftChatCustomizationEnabled())
-            return getStyledChatMessage(chatType, components);
+    public static Optional<Component> handleBoundChatMessage(ResourceKey<@NotNull ChatType> chatType, MinecraftMessageContext components) {
+        if (VanishCompatProvider.isVanished(components.entity()))
+            return Optional.empty();
+
+        return handleChatMessage(chatType, components);
+    }
+
+    public static Optional<Component> handleChatMessage(ResourceKey<@NotNull ChatType> chatType, MinecraftMessageContext components) {
+        if (MinecraftChatStyleConfig.ENABLE_MINECRAFT_CHAT_CUSTOMIZATION.get())
+            return Optional.ofNullable(MinecraftMessageFormatter.getStyledChatMessage(chatType, components));
         return Optional.empty();
     }
 
-    public static Optional<Component> handlePlayerOrPetDie(List<CombatEntry> combatEntries, LivingEntity entity) {
+    public static Optional<Component> handlePlayerOrPetDie(Component originalMessage, LivingEntity entity) {
         if (!(entity instanceof Player) && !(entity instanceof TamableAnimal a && a.isTame()))
             return Optional.empty();
 
-        DeathMessageUtils.DeathMessageComponents components = DeathMessageUtils.getDeathMessageComponents(combatEntries, entity);
+        if (VanishCompatProvider.isVanished(entity))
+            return Optional.empty();
+
+        DeathMessageComponents components = DeathMessageComponents.fromOriginalMessage(originalMessage);
+        if (components == null)
+            return Optional.empty();
 
         if (entity instanceof Player){
-            handleDiscord(() -> {
-                Map<String, String> parameters = mergeMaps(
-                        Map.of(DEATH_MESSAGE, formatDeathMessageComponents(components)),
-                        buildPlayerParameters(components.diedEntityName().getString(), entity)
-                );
-                getDiscordMessageComponents(MessageType.DEATH, parameters)
-                        .ifPresent(discordMessageComponents -> sendMessageFromServer(ChannelCategory.DEATHS, getAllContexts(), discordMessageComponents));
-            });
+            handleDiscord(() -> sendMessageFromServer(ChannelCategory.DEATHS, getAllContexts(), DiscordMessageFormatter.formatDeathMessage(components, entity)));
         }
 
-        if (ConfigProvider.getConfig().isMinecraftChatCustomizationEnabled())
-            return getStyledDeathMessage(components, entity);
+        if (MinecraftChatStyleConfig.ENABLE_MINECRAFT_CHAT_CUSTOMIZATION.get())
+            return Optional.of(MinecraftMessageFormatter.getStyledDeathMessage(components, entity));
         return Optional.empty();
     }
 
@@ -90,90 +101,92 @@ public class MinecraftEvents {
         if (!displayInfo.shouldAnnounceChat())
             return Optional.empty();
 
-        ResourceLocation advancementId = advancement.getId();
-        ResourceLocation advancementResourceLocation = new ResourceLocation(
-                advancementId.getNamespace(),
-                "advancements/" + advancementId.getPath() + ".json"
-        );
+        if (VanishCompatProvider.isVanished(player))
+            return Optional.empty();
 
-        String title = displayInfo.getTitle().getString();
-        String description = displayInfo.getDescription().getString();
-
-        JsonObject advancementJson = getAdvancementFileAsJsonObject(advancementResourceLocation);
-        if (advancementJson != null) {
-            title = getTranslatedAdvancementTitle(advancementJson, title);
-            description = getTranslatedAdvancementDescription(advancementJson, description);
-        }
-
-        String finalTitle = title;
-        String finalDescription = description;
         handleDiscord(() -> {
-            MessageType messageType = switch (displayInfo.getFrame()) {
-                case TASK -> MessageType.ADVANCEMENT_TASK;
-                case CHALLENGE -> MessageType.ADVANCEMENT_CHALLENGE;
-                case GOAL -> MessageType.ADVANCEMENT_GOAL;
-            };
-
-            Map<String, String> parameters = mergeMaps(
-                    Map.of(ADVANCEMENT, finalTitle, DESCRIPTION, finalDescription, ICON_URL, "attachment://icon.png"),
-                    buildPlayerParameters(player)
-            );
-
-            getDiscordMessageComponents(messageType, parameters).ifPresent(components ->
-                    parseAdvancementIcon(displayInfo).ifPresentOrElse(
-                            iconData -> sendMessageFromServer(ChannelCategory.ADVANCEMENTS, getAllContexts(), components, iconData),
-                            () -> sendMessageFromServer(ChannelCategory.ADVANCEMENTS, getAllContexts(), components)
-                    )
-            );
+            Optional<MinecraftIcon> icon = parseAdvancementIcon(displayInfo);
+            String iconUrl = icon.map(MinecraftIcon::url).orElse(MinecraftIconParser.DEFAULT_ATTACHMENT_URL);
+            DiscordMessageBody body = DiscordMessageFormatter.formatAdvancementMessage(displayInfo, player, iconUrl)
+                    .withAttachment(icon.map(MinecraftIcon::attachment).orElse(null));
+            sendMessageFromServer(ChannelCategory.ADVANCEMENTS, getAllContexts(), body);
         });
 
-        if (ConfigProvider.getConfig().isMinecraftChatCustomizationEnabled())
-            return getStyledAdvancementMessage(player, advancement, title, description);
+        if (MinecraftChatStyleConfig.ENABLE_MINECRAFT_CHAT_CUSTOMIZATION.get())
+            return Optional.of(MinecraftMessageFormatter.getStyledAdvancementMessage(player, displayInfo));
         return Optional.empty();
     }
 
     public static void handleCommandExecution(CommandSourceStack source, String command) {
-        IConfigProvider config = ConfigProvider.getConfig();
-        if (!config.isCommandLogEnabled())
+        if (!LogsConfig.COMMAND_LOG_ENABLED.get())
             return;
 
         Player player = source.getPlayer();
         if (player == null)
             return;
 
-        if (!source.hasPermission(config.commandLogMinPermissionLevel()))
+        if (!source.hasPermission(Math.max(0, Math.min(4, LogsConfig.COMMAND_LOG_MIN_PERMISSION_LEVEL.get()))))
             return;
 
         String trimmed = command.startsWith("/") ? command.substring(1) : command;
         int spaceIdx = trimmed.indexOf(' ');
         String rootCommand = (spaceIdx == -1 ? trimmed : trimmed.substring(0, spaceIdx))
                 .toLowerCase(java.util.Locale.ROOT);
-        if (rootCommand.isEmpty() || config.commandLogIgnoredCommands().contains(rootCommand))
+        if (rootCommand.isEmpty() || LogsConfig.COMMAND_LOG_IGNORED_COMMANDS.get().contains(rootCommand))
             return;
 
         String displayCommand = "/" + trimmed;
 
-        handleDiscord(() -> {
-            Map<String, String> parameters = mergeMaps(
-                    Map.of(COMMAND, displayCommand),
-                    buildPlayerParameters(player)
-            );
-            getDiscordMessageComponents(MessageType.COMMAND_LOG, parameters)
-                    .ifPresent(components -> sendMessageFromServer(ChannelCategory.COMMAND_LOG, getAllContexts(), components));
-        });
+        handleDiscord(() ->
+                sendMessageFromServer(ChannelCategory.COMMAND_LOG, getAllContexts(), DiscordMessageFormatter.formatPlayerCommandLogMessage(player, displayCommand))
+        );
     }
 
     public static Optional<Component> handleJoinLeave(Player player, boolean isJoin) {
-        handleDiscord(() -> {
-            MessageType messageType = isJoin ? MessageType.JOIN : MessageType.LEFT;
-            getDiscordMessageComponents(messageType, buildPlayerParameters(player))
-                    .ifPresent(components -> sendMessageFromServer(ChannelCategory.PLAYER_JOIN_LEAVE, getAllContexts(), components));
-            updateServerStatusWithDelay();
-        });
+        if (isJoin)
+            AccountLinking.onPlayerJoin(player);
 
-        if (ConfigProvider.getConfig().isMinecraftChatCustomizationEnabled())
-            return getStyledJoinedLeftMessage(player, isJoin);
+        if (VanishCompatProvider.isVanished(player))
+            return Optional.empty();
+
+        if (!(isJoin && DiscordChatMod.announceSingleplayerJoin(player))) {
+            handleDiscord(() -> {
+                DiscordMessageBody components = isJoin
+                        ? DiscordMessageFormatter.formatPlayerJoinedMessage(player)
+                        : DiscordMessageFormatter.formatPlayerLeftMessage(player);
+
+                sendMessageFromServer(ChannelCategory.PLAYER_JOIN_LEAVE, getAllContexts(), components);
+                updateServerStatusWithDelay();
+            });
+        }
+
+        if (MinecraftChatStyleConfig.ENABLE_MINECRAFT_CHAT_CUSTOMIZATION.get())
+            return Optional.of(MinecraftMessageFormatter.getStyledJoinedLeftMessage(player, isJoin));
         return Optional.empty();
     }
-}
 
+    public static Optional<Component> handleVanishFakeJoinLeave(Player player, boolean isJoin) {
+        if (MinecraftChatStyleConfig.ENABLE_MINECRAFT_CHAT_CUSTOMIZATION.get())
+            return Optional.of(MinecraftMessageFormatter.getStyledJoinedLeftMessage(player, isJoin));
+        return Optional.empty();
+    }
+
+    public static void handleVanishStatusChange(ServerPlayer player, boolean vanished) {
+        MinecraftServer srv = player.level().getServer();
+        if (srv == null || !srv.getPlayerList().getPlayers().contains(player))
+            return;
+
+        boolean announce = VanishCompatProvider.announcesFakeJoinLeave();
+
+        handleDiscord(() -> {
+            if (announce) {
+                DiscordMessageBody body = vanished
+                        ? DiscordMessageFormatter.formatPlayerLeftMessage(player)
+                        : DiscordMessageFormatter.formatPlayerJoinedMessage(player);
+
+                sendMessageFromServer(ChannelCategory.PLAYER_JOIN_LEAVE, getAllContexts(), body);
+            }
+            updateServerStatusWithDelay();
+        });
+    }
+}

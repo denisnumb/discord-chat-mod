@@ -1,17 +1,15 @@
 package com.denisnumb.discord_chat_mod.discord.utils;
 
-import com.denisnumb.discord_chat_mod.EmojiUtils;
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
+import com.denisnumb.discord_chat_mod.config.configs.CommonConfig;
+import com.denisnumb.discord_chat_mod.emoji.EmojiUtils;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordMentionData;
+import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownParser;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownToComponentConverter;
+import com.denisnumb.discord_chat_mod.utils.ComponentUtils;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.*;
 import net.minecraft.network.chat.contents.LiteralContents;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,12 +23,11 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
-import static com.denisnumb.discord_chat_mod.ColorUtils.Color.CHAT_LINK_COLOR;
-import static com.denisnumb.discord_chat_mod.ColorUtils.Color.DISCORD_DEFAULT_COLOR;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslate;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
+import static com.denisnumb.discord_chat_mod.utils.ColorUtils.Color.DISCORD_DEFAULT_COLOR;
 
 public final class EmbedToComponentConverter {
+    private EmbedToComponentConverter() {}
+
     private static final int EMBED_LINE_MAX_LENGTH = 45;
     private static final String BORDER_TOP_PREFIX = "┌─── ";
     private static final String BORDER_TOP_PLAIN = "┌───────";
@@ -56,21 +53,18 @@ public final class EmbedToComponentConverter {
         if (embed.getTitle() != null) {
             appendTitleLines(result, isFirstLine, sideColor, embed.getTitle(), embed.getUrl(), mentions, EMBED_LINE_MAX_LENGTH);
         } else {
-            appendRawLine(result, isFirstLine, () -> Component.literal(BORDER_TOP_PLAIN).withStyle(s -> s.withColor(sideColor)));
+            appendRawLine(result, isFirstLine, () -> Component.literal(BORDER_TOP_PLAIN).withStyle(style -> style.withColor(sideColor)));
         }
 
         // Author
-        if (embed.getAuthor() != null) {
+        if (embed.getAuthor() != null && embed.getAuthor().getName() != null) {
             MessageEmbed.AuthorInfo author = embed.getAuthor();
-            MutableComponent authorComponent = Component.literal("\uD83D\uDC64 " + author.getName())
-                    .withStyle(s -> s.withColor(ChatFormatting.GRAY.getColor()));
+            MutableComponent authorComponent = Component.literal("\uD83D\uDC64 ").append(
+                    author.getUrl() != null
+                            ? ComponentUtils.buildUrlComponent(author.getName(), author.getUrl(), true)
+                            : Component.literal(author.getName()).withStyle(style -> style.withColor(ChatFormatting.GRAY.getColor()))
+            );
 
-            if (author.getUrl() != null) {
-                authorComponent = authorComponent.withStyle(style -> style
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, author.getUrl()))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(author.getUrl())))
-                );
-            }
             appendComponentLines(result, sideColor, authorComponent, EMBED_LINE_MAX_LENGTH);
         }
 
@@ -104,11 +98,13 @@ public final class EmbedToComponentConverter {
             separateEmbedSections.add(() -> {
                 if (embed.getThumbnail() != null) {
                     String thumbnailUrl = embed.getThumbnail().getUrl();
-                    appendEmbedLine(result, sideColor, () -> buildImageLine(String.format("\uD83D\uDDBC %s: ", getTranslate(THUMBNAIL)), thumbnailUrl));
+                    appendEmbedLine(result, sideColor, () ->
+                            buildImageLine(Component.literal("\uD83D\uDDBC ").append(MinecraftLocaleProvider.thumbnail()).append(": "), thumbnailUrl));
                 }
                 if (embed.getImage() != null) {
                     String imageUrl = embed.getImage().getUrl();
-                    appendEmbedLine(result, sideColor, () -> buildImageLine(String.format("\uD83D\uDDBC %s: ", getTranslate(IMAGE)), imageUrl));
+                    appendEmbedLine(result, sideColor, () ->
+                            buildImageLine(Component.literal("\uD83D\uDDBC ").append(MinecraftLocaleProvider.image()).append(": "), imageUrl));
                 }
             });
         }
@@ -131,7 +127,7 @@ public final class EmbedToComponentConverter {
 
     private static void appendEmbedLine(MutableComponent result, int sideColor, @Nullable Supplier<Component> lineSupplier) {
         result.append(Component.literal("\n"));
-        result.append(Component.literal(BORDER_SIDE_WITH_SPACE).withStyle(s -> s.withColor(sideColor)));
+        result.append(Component.literal(BORDER_SIDE_WITH_SPACE).withStyle(style -> style.withColor(sideColor)));
         if (lineSupplier != null)
             result.append(lineSupplier.get());
     }
@@ -145,10 +141,10 @@ public final class EmbedToComponentConverter {
     }
 
     private static Component convertMarkdown(String text, Map<String, DiscordMentionData> mentions) {
-        return new MarkdownToComponentConverter(
+        return MarkdownToComponentConverter.convertTokens(
                 MarkdownParser.parseMarkdown(EmojiUtils.replaceDiscordEmojiMentionsToEmojiNames(text)),
                 mentions
-        ).convertMarkdownTokensToComponent();
+        );
     }
 
     private record TextRun(String text, Style style) {}
@@ -288,29 +284,17 @@ public final class EmbedToComponentConverter {
     private static void appendTitleLines(MutableComponent result, boolean[] firstLine, int sideColor, String title, @Nullable String url, Map<String, DiscordMentionData> mentions, int maxLineLength) {
         Component titleMarkdown = convertMarkdown(title, mentions);
 
-        int baseColor = url != null ? CHAT_LINK_COLOR : sideColor;
-        UnaryOperator<Style> baseStyle = style -> {
-            Style styled = style;
-            if (styled.getColor() == null)
-                styled = styled.withColor(baseColor);
-            if (!styled.isBold())
-                styled = styled.withBold(true);
-            if (url != null && styled.getClickEvent() == null) {
-                styled = styled
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(url)));
-            }
-            return styled;
-        };
+        MutableComponent coloredTitle = url != null
+                ? ComponentUtils.buildUrlComponent(titleMarkdown, url, true)
+                : applyBaseStyle(titleMarkdown, style -> style.getColor() == null ? style.withColor(sideColor) : style);
 
-        MutableComponent styledTitle = applyBaseStyle(titleMarkdown, baseStyle);
-
+        MutableComponent styledTitle = applyBaseStyle(coloredTitle, style -> style.withBold(true));
         List<MutableComponent> lines = wrapStyledComponent(styledTitle, Math.max(1, maxLineLength - BORDER_TOP_PREFIX.length()));
         for (int idx = 0; idx < lines.size(); idx++) {
             MutableComponent line = lines.get(idx);
             if (idx == 0) {
                 appendRawLine(result, firstLine, () ->
-                        Component.literal(BORDER_TOP_PREFIX).withStyle(s -> s.withColor(sideColor)).append(line));
+                        Component.literal(BORDER_TOP_PREFIX).withStyle(style -> style.withColor(sideColor)).append(line));
             } else {
                 appendEmbedLine(result, sideColor, () -> line);
             }
@@ -358,7 +342,7 @@ public final class EmbedToComponentConverter {
                 return styled.isBold() ? styled : styled.withBold(true);
             });
             result.append(styledName);
-            result.append(Component.literal(":  ").withStyle(s -> s.withColor(ChatFormatting.WHITE.getColor())));
+            result.append(Component.literal(":  ").withStyle(style -> style.withColor(ChatFormatting.WHITE.getColor())));
         }
 
         result.append(convertMarkdown(value, mentions));
@@ -388,7 +372,7 @@ public final class EmbedToComponentConverter {
             MutableComponent line = Component.empty();
             for (int i = 0; i < fieldComponents.size(); i++) {
                 if (i > 0)
-                    line.append(Component.literal(INLINE_FIELD_SEPARATOR).withStyle(s -> s.withColor(ChatFormatting.DARK_GRAY.getColor())));
+                    line.append(Component.literal(INLINE_FIELD_SEPARATOR).withStyle(style -> style.withColor(ChatFormatting.DARK_GRAY.getColor())));
                 line.append(fieldComponents.get(i));
             }
             appendComponentLines(result, sideColor, line, maxLineLength);
@@ -416,11 +400,11 @@ public final class EmbedToComponentConverter {
         String footerText = footer != null && footer.getText() != null ? footer.getText() : null;
         String timestampText = timestamp == null
                 ? null
-                : timestamp.withOffsetSameInstant(ZoneOffset.ofHours(ConfigProvider.getConfig().utcOffsetHours()))
+                : timestamp.withOffsetSameInstant(ZoneOffset.ofHours(CommonConfig.UTC_OFFSET_HOURS.get()))
                     .format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"));
 
         if (footerText == null && timestampText == null) {
-            appendRawLine(result, firstLine, () -> Component.literal(BORDER_BOTTOM).withStyle(s -> s.withColor(sideColor)));
+            appendRawLine(result, firstLine, () -> Component.literal(BORDER_BOTTOM).withStyle(style -> style.withColor(sideColor)));
             return;
         }
 
@@ -456,7 +440,7 @@ public final class EmbedToComponentConverter {
         }
 
         MutableComponent footerComponent = combined != null
-                ? Component.literal(combined).withStyle(s -> s.withColor(ChatFormatting.DARK_GRAY.getColor()))
+                ? Component.literal(combined).withStyle(style -> style.withColor(ChatFormatting.DARK_GRAY.getColor()))
                 : Component.empty();
 
         if (truncated) {
@@ -467,15 +451,15 @@ public final class EmbedToComponentConverter {
 
         MutableComponent finalFooterComponent = footerComponent;
         appendRawLine(result, firstLine, () ->
-                Component.literal(BORDER_BOTTOM + "  ").withStyle(s -> s.withColor(sideColor)).append(finalFooterComponent));
+                Component.literal(BORDER_BOTTOM + "  ").withStyle(style -> style.withColor(sideColor)).append(finalFooterComponent));
     }
 
-    private static Component buildImageLine(String label, String url) {
-        MutableComponent line = Component.literal(label).withStyle(s -> s.withColor(ChatFormatting.GRAY.getColor()));
+    private static Component buildImageLine(MutableComponent label, String url) {
+        MutableComponent line = label.withStyle(style -> style.withColor(ChatFormatting.GRAY.getColor()));
         line.append(
-                Component.literal(String.format("[%s]", getTranslate(OPEN)))
+                ComponentUtils.wrapInSquareBrackets(MinecraftLocaleProvider.open())
+                        .withStyle(style -> style.withColor(ChatFormatting.AQUA.getColor()))
                         .withStyle(style -> style
-                                .withColor(ChatFormatting.AQUA.getColor())
                                 .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))
                                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(url)))
                         )

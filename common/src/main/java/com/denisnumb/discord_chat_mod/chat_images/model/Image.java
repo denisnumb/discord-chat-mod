@@ -16,4 +16,9 @@ public class Image extends AbstractImage {
         super(url, imageSize, originalSize, isSpoiler, spoilerResourceLocation);
         this.resourceLocation = resourceLocation;
     }
+
+    @Override
+    public ResourceLocation getRenderFrame() {
+        return this.resourceLocation;
+    }
 }

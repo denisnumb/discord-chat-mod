@@ -1,6 +1,13 @@
 package com.denisnumb.discord_chat_mod.config.configs;
 
-import com.denisnumb.discord_chat_mod.chat_style.Parameters;
+import com.denisnumb.discord_chat_mod.chat.template.TemplateParameter;
+import com.denisnumb.discord_chat_mod.config.core.ConfigParameter;
+import com.denisnumb.discord_chat_mod.config.core.ConfigParameterBuilder;
+import com.denisnumb.discord_chat_mod.config.core.ConfigSection;
+import com.denisnumb.discord_chat_mod.discord.chat.template.JsonTemplate;
+import com.denisnumb.discord_chat_mod.discord.chat.template.StringTemplate;
+import com.denisnumb.discord_chat_mod.discord.chat.template.TemplateType;
+import com.denisnumb.discord_chat_mod.discord.chat.template.TemplateTypes;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -11,216 +18,268 @@ import org.slf4j.Logger;
 import static com.denisnumb.discord_chat_mod.config.ConfigComments.*;
 import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 
-public class DiscordChatStyleConfig {
+public final class DiscordChatStyleConfig extends ConfigSection {
+    private DiscordChatStyleConfig() {}
+
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new Gson();
 
-    public static String discordPlayerMessageStyle;
-    public static String discordPlayerMessageWebhookStyle;
-    public static String discordPlayerJoinedStyle;
-    public static String discordPlayerLeftStyle;
-    public static String discordPlayerDeathCauseStyle;
-    public static String discordPlayerDeathNameStyle;
-    public static String discordPlayerDeathSecondEntityStyle;
-    public static String discordPlayerDeathWeaponStyle;
-    public static String discordPlayerDeathMessageStyle;
-    public static String discordPlayerAdvancementTaskStyle;
-    public static String discordPlayerAdvancementGoalStyle;
-    public static String discordPlayerAdvancementChallengeStyle;
-    public static String discordSayCommandStyle;
-    public static String discordMeCommandStyle;
-    public static String discordMeCommandWebhookStyle;
-    public static String discordTellrawCommandStyle;
-    public static String discordCommandLogStyle;
-    public static String discordImageMessageStyle;
-    public static String discordImageMessageWebhookStyle;
-    public static String discordServerStartedMessageStyle;
-    public static String discordLocalServerStartedMessageStyle;
-    public static String discordServerClosedMessageStyle;
-    public static String discordPinnedStatusMessageServerUnavailableStyle;
-    public static String discordPinnedStatusMessageServerAvailableStyle;
-    public static String discordPinnedStatusMessagePlayerListDelimiter;
-    public static String discordPinnedStatusMessagePlayerListNicknameStyle;
-    public static String discordPinnedStatusMessageStyle;
-    public static String discordGuildForwardedMessageUserNameStyle;
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.PlayerMessage>> PLAYER_MESSAGE_TEMPLATE =
+            jsonTemplate("discordPlayerMessageStyle",
+                    DISCORD_PLAYER_MESSAGE_STYLE_DEFAULT,
+                    DISCORD_PLAYER_MESSAGE_STYLE_COMMENT,
+                    new TemplateTypes.PlayerMessage()
+            ).build();
 
-    public static CommentedConfig loadDiscordChatStyleConfig(CommentedConfig commonConfig){
-        CommentedConfig existedDiscordChatStyle = commonConfig.getOrElse("discordChatStyle", commonConfig.createSubConfig());
-        CommentedConfig discordChatStyle = commonConfig.createSubConfig();
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.PlayerMessage>> PLAYER_MESSAGE_WEBHOOK_TEMPLATE =
+            jsonTemplate("discordPlayerMessageWebhookStyle",
+                    DISCORD_PLAYER_MESSAGE_WEBHOOK_STYLE_DEFAULT,
+                    DISCORD_PLAYER_MESSAGE_WEBHOOK_STYLE_COMMENT,
+                    new TemplateTypes.PlayerMessage()
+            ).build();
 
-        discordPlayerMessageStyle = existedDiscordChatStyle.getOrElse("discordPlayerMessageStyle", DISCORD_PLAYER_MESSAGE_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerMessageStyle", discordPlayerMessageStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPlayerMessageStyle", DISCORD_PLAYER_MESSAGE_STYLE_COMMENT);
-        discordPlayerMessageStyle = validateJsonValue(discordPlayerMessageStyle, DISCORD_PLAYER_MESSAGE_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.PlayerJoined>> PLAYER_JOINED_TEMPLATE =
+            jsonTemplate("discordPlayerJoinedStyle",
+                    DISCORD_PLAYER_JOINED_STYLE_DEFAULT,
+                    DISCORD_PLAYER_JOINED_STYLE_COMMENT,
+                    new TemplateTypes.PlayerJoined()
+            ).build();
 
-        discordPlayerMessageWebhookStyle = existedDiscordChatStyle.getOrElse("discordPlayerMessageWebhookStyle", DISCORD_PLAYER_MESSAGE_WEBHOOK_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerMessageWebhookStyle", discordPlayerMessageWebhookStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPlayerMessageWebhookStyle", DISCORD_PLAYER_MESSAGE_WEBHOOK_STYLE_COMMENT);
-        discordPlayerMessageWebhookStyle = validateJsonValue(discordPlayerMessageWebhookStyle, DISCORD_PLAYER_MESSAGE_WEBHOOK_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.PlayerLeft>> PLAYER_LEFT_TEMPLATE =
+            jsonTemplate("discordPlayerLeftStyle",
+                    DISCORD_PLAYER_LEFT_STYLE_DEFAULT,
+                    DISCORD_PLAYER_LEFT_STYLE_COMMENT,
+                    new TemplateTypes.PlayerLeft()
+            ).build();
 
-        discordPlayerJoinedStyle = existedDiscordChatStyle.getOrElse("discordPlayerJoinedStyle", DISCORD_PLAYER_JOINED_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerJoinedStyle", discordPlayerJoinedStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPlayerJoinedStyle", DISCORD_PLAYER_JOINED_STYLE_COMMENT);
-        discordPlayerJoinedStyle = validateJsonValue(discordPlayerJoinedStyle, DISCORD_PLAYER_JOINED_STYLE_DEFAULT);
+    public static final ConfigParameter<String, StringTemplate<TemplateTypes.DeathCause>> PLAYER_DEATH_CAUSE_TEMPLATE =
+            ConfigParameter.ofString("discordPlayerDeathCauseStyle")
+                    .defaultValue(DISCORD_PLAYER_DEATH_CAUSE_STYLE_DEFAULT)
+                    .comment(DISCORD_PLAYER_DEATH_CAUSE_STYLE_COMMENT)
+                    .transform(t -> new StringTemplate<TemplateTypes.DeathCause>(t))
+                    .build();
 
-        discordPlayerLeftStyle = existedDiscordChatStyle.getOrElse("discordPlayerLeftStyle", DISCORD_PLAYER_LEFT_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerLeftStyle", discordPlayerLeftStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPlayerLeftStyle", DISCORD_PLAYER_LEFT_STYLE_COMMENT);
-        discordPlayerLeftStyle = validateJsonValue(discordPlayerLeftStyle, DISCORD_PLAYER_LEFT_STYLE_DEFAULT);
+    public static final ConfigParameter<String, StringTemplate<TemplateTypes.DiedEntity>> PLAYER_DEATH_NAME_TEMPLATE =
+            ConfigParameter.ofString("discordPlayerDeathNameStyle")
+                    .defaultValue(DISCORD_PLAYER_DEATH_NAME_STYLE_DEFAULT)
+                    .transform(t -> new StringTemplate<TemplateTypes.DiedEntity>(t))
+                    .build();
 
-        discordPlayerDeathCauseStyle = existedDiscordChatStyle.getOrElse("discordPlayerDeathCauseStyle", DISCORD_PLAYER_DEATH_CAUSE_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerDeathCauseStyle", discordPlayerDeathCauseStyle);
-        discordChatStyle.setComment("discordPlayerDeathCauseStyle", DISCORD_PLAYER_DEATH_CAUSE_STYLE_COMMENT);
+    public static final ConfigParameter<String, StringTemplate<TemplateTypes.KillerEntity>> KILLER_ENTITY_TEMPLATE =
+            ConfigParameter.ofString("discordPlayerDeathSecondEntityStyle")
+                    .defaultValue(DISCORD_PLAYER_DEATH_SECOND_ENTITY_STYLE_DEFAULT)
+                    .transform(t -> new StringTemplate<TemplateTypes.KillerEntity>(t))
+                    .build();
 
-        discordPlayerDeathNameStyle = existedDiscordChatStyle.getOrElse("discordPlayerDeathNameStyle", DISCORD_PLAYER_DEATH_NAME_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerDeathNameStyle", discordPlayerDeathNameStyle);
+    public static final ConfigParameter<String, StringTemplate<TemplateTypes.KillerWeapon>> KILLER_WEAPON_TEMPLATE =
+            ConfigParameter.ofString("discordPlayerDeathWeaponStyle")
+                    .defaultValue(DISCORD_PLAYER_DEATH_WEAPON_STYLE_DEFAULT)
+                    .transform(t -> new StringTemplate<TemplateTypes.KillerWeapon>(t))
+                    .build();
 
-        discordPlayerDeathSecondEntityStyle = existedDiscordChatStyle.getOrElse("discordPlayerDeathSecondEntityStyle", DISCORD_PLAYER_DEATH_SECOND_ENTITY_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerDeathSecondEntityStyle", discordPlayerDeathSecondEntityStyle);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.DeathMessage>> DEATH_MESSAGE_TEMPLATE =
+            jsonTemplate("discordPlayerDeathMessageStyle",
+                    DISCORD_PLAYER_DEATH_MESSAGE_STYLE_DEFAULT,
+                    DISCORD_PLAYER_DEATH_MESSAGE_STYLE_COMMENT,
+                    new TemplateTypes.DeathMessage()
+            ).build();
 
-        discordPlayerDeathWeaponStyle = existedDiscordChatStyle.getOrElse("discordPlayerDeathWeaponStyle", DISCORD_PLAYER_DEATH_WEAPON_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerDeathWeaponStyle", discordPlayerDeathWeaponStyle);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.AdvancementTask>> ADVANCEMENT_TASK_TEMPLATE =
+            jsonTemplate("discordPlayerAdvancementTaskStyle",
+                    DISCORD_PLAYER_ADVANCEMENT_TASK_STYLE_DEFAULT,
+                    DISCORD_PLAYER_ADVANCEMENT_TASK_STYLE_COMMENT,
+                    new TemplateTypes.AdvancementTask()
+            ).build();
 
-        discordPlayerDeathMessageStyle = existedDiscordChatStyle.getOrElse("discordPlayerDeathMessageStyle", DISCORD_PLAYER_DEATH_MESSAGE_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerDeathMessageStyle", discordPlayerDeathMessageStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPlayerDeathMessageStyle", DISCORD_PLAYER_DEATH_MESSAGE_STYLE_COMMENT);
-        discordPlayerDeathMessageStyle = validateJsonValue(discordPlayerDeathMessageStyle, DISCORD_PLAYER_DEATH_MESSAGE_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.AdvancementGoal>> ADVANCEMENT_GOAL_TEMPLATE =
+            jsonTemplate("discordPlayerAdvancementGoalStyle",
+                    DISCORD_PLAYER_ADVANCEMENT_GOAL_STYLE_DEFAULT,
+                    DISCORD_PLAYER_ADVANCEMENT_GOAL_STYLE_COMMENT,
+                    new TemplateTypes.AdvancementGoal()
+            ).build();
 
-        discordPlayerAdvancementTaskStyle = existedDiscordChatStyle.getOrElse("discordPlayerAdvancementTaskStyle", DISCORD_PLAYER_ADVANCEMENT_TASK_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerAdvancementTaskStyle", discordPlayerAdvancementTaskStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPlayerAdvancementTaskStyle", DISCORD_PLAYER_ADVANCEMENT_TASK_STYLE_COMMENT);
-        discordPlayerAdvancementTaskStyle = validateJsonValue(discordPlayerAdvancementTaskStyle, DISCORD_PLAYER_ADVANCEMENT_TASK_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.AdvancementChallenge>> ADVANCEMENT_CHALLENGE_TEMPLATE =
+            jsonTemplate("discordPlayerAdvancementChallengeStyle",
+                    DISCORD_PLAYER_ADVANCEMENT_CHALLENGE_STYLE_DEFAULT,
+                    DISCORD_PLAYER_ADVANCEMENT_CHALLENGE_STYLE_COMMENT,
+                    new TemplateTypes.AdvancementChallenge()
+            ).build();
 
-        discordPlayerAdvancementGoalStyle = existedDiscordChatStyle.getOrElse("discordPlayerAdvancementGoalStyle", DISCORD_PLAYER_ADVANCEMENT_GOAL_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerAdvancementGoalStyle", discordPlayerAdvancementGoalStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPlayerAdvancementGoalStyle", DISCORD_PLAYER_ADVANCEMENT_GOAL_STYLE_COMMENT);
-        discordPlayerAdvancementGoalStyle = validateJsonValue(discordPlayerAdvancementGoalStyle, DISCORD_PLAYER_ADVANCEMENT_GOAL_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.PlayerMessage>> SAY_COMMAND_TEMPLATE =
+            jsonTemplate("discordSayCommandStyle",
+                    DISCORD_SAY_COMMAND_STYLE_DEFAULT,
+                    DISCORD_SAY_COMMAND_STYLE_COMMENT,
+                    new TemplateTypes.PlayerMessage()
+            ).build();
 
-        discordPlayerAdvancementChallengeStyle = existedDiscordChatStyle.getOrElse("discordPlayerAdvancementChallengeStyle", DISCORD_PLAYER_ADVANCEMENT_CHALLENGE_STYLE_DEFAULT);
-        discordChatStyle.set("discordPlayerAdvancementChallengeStyle", discordPlayerAdvancementChallengeStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPlayerAdvancementChallengeStyle", DISCORD_PLAYER_ADVANCEMENT_CHALLENGE_STYLE_COMMENT);
-        discordPlayerAdvancementChallengeStyle = validateJsonValue(discordPlayerAdvancementChallengeStyle, DISCORD_PLAYER_ADVANCEMENT_CHALLENGE_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.PlayerMessage>> ME_COMMAND_TEMPLATE =
+            jsonTemplate("discordMeCommandStyle",
+                    DISCORD_ME_COMMAND_STYLE_DEFAULT,
+                    DISCORD_ME_COMMAND_STYLE_COMMENT,
+                    new TemplateTypes.PlayerMessage()
+            ).build();
 
-        discordSayCommandStyle = existedDiscordChatStyle.getOrElse("discordSayCommandStyle", DISCORD_SAY_COMMAND_STYLE_DEFAULT);
-        discordChatStyle.set("discordSayCommandStyle", discordSayCommandStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordSayCommandStyle", DISCORD_SAY_COMMAND_STYLE_COMMENT);
-        discordSayCommandStyle = validateJsonValue(discordSayCommandStyle, DISCORD_SAY_COMMAND_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.PlayerMessage>> ME_COMMAND_WEBHOOK_TEMPLATE =
+            jsonTemplate("discordMeCommandWebhookStyle",
+                    DISCORD_ME_COMMAND_WEBHOOK_STYLE_DEFAULT,
+                    DISCORD_ME_COMMAND_WEBHOOK_STYLE_COMMENT,
+                    new TemplateTypes.PlayerMessage()
+            ).build();
 
-        discordMeCommandStyle = existedDiscordChatStyle.getOrElse("discordMeCommandStyle", DISCORD_ME_COMMAND_STYLE_DEFAULT);
-        discordChatStyle.set("discordMeCommandStyle", discordMeCommandStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordMeCommandStyle", DISCORD_ME_COMMAND_STYLE_COMMENT);
-        discordMeCommandStyle = validateJsonValue(discordMeCommandStyle, DISCORD_ME_COMMAND_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.TellrawMessage>> TELLRAW_COMMAND_TEMPLATE =
+            jsonTemplate("discordTellrawCommandStyle",
+                    DISCORD_TELLRAW_COMMAND_STYLE_DEFAULT,
+                    DISCORD_TELLRAW_COMMAND_STYLE_COMMENT,
+                    new TemplateTypes.TellrawMessage()
+            ).build();
 
-        discordMeCommandWebhookStyle = existedDiscordChatStyle.getOrElse("discordMeCommandWebhookStyle", DISCORD_ME_COMMAND_WEBHOOK_STYLE_DEFAULT);
-        discordChatStyle.set("discordMeCommandWebhookStyle", discordMeCommandWebhookStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordMeCommandWebhookStyle", DISCORD_ME_COMMAND_WEBHOOK_STYLE_COMMENT);
-        discordMeCommandWebhookStyle = validateJsonValue(discordMeCommandWebhookStyle, DISCORD_ME_COMMAND_WEBHOOK_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.CommandLog>> COMMAND_LOG_TEMPLATE =
+            jsonTemplate("discordCommandLogStyle",
+                    DISCORD_COMMAND_LOG_STYLE_DEFAULT,
+                    DISCORD_COMMAND_LOG_STYLE_COMMENT,
+                    new TemplateTypes.CommandLog()
+            ).build();
 
-        discordTellrawCommandStyle = existedDiscordChatStyle.getOrElse("discordTellrawCommandStyle", DISCORD_TELLRAW_COMMAND_STYLE_DEFAULT);
-        discordChatStyle.set("discordTellrawCommandStyle", discordTellrawCommandStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordTellrawCommandStyle", DISCORD_TELLRAW_COMMAND_STYLE_COMMENT);
-        discordTellrawCommandStyle = validateJsonValue(discordTellrawCommandStyle, DISCORD_TELLRAW_COMMAND_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.ImageMessage>> IMAGE_MESSAGE_TEMPLATE =
+            jsonTemplate("discordImageMessageStyle",
+                    DISCORD_IMAGE_MESSAGE_STYLE_DEFAULT,
+                    DISCORD_IMAGE_MESSAGE_STYLE_COMMENT,
+                    new TemplateTypes.ImageMessage()
+            ).migrateFrom("discordScreenshotMessageStyle",
+                            value -> value.replace("{screenshot_url}", TemplateParameter.IMAGE_URL.getPlaceholder())
+            ).build();
 
-        discordCommandLogStyle = existedDiscordChatStyle.getOrElse("discordCommandLogStyle", DISCORD_COMMAND_LOG_STYLE_DEFAULT);
-        discordChatStyle.set("discordCommandLogStyle", discordCommandLogStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordCommandLogStyle", DISCORD_COMMAND_LOG_STYLE_COMMENT);
-        discordCommandLogStyle = validateJsonValue(discordCommandLogStyle, DISCORD_COMMAND_LOG_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.ImageMessage>> IMAGE_MESSAGE_WEBHOOK_TEMPLATE =
+            jsonTemplate("discordImageMessageWebhookStyle",
+                    DISCORD_IMAGE_MESSAGE_WEBHOOK_STYLE_DEFAULT,
+                    DISCORD_IMAGE_MESSAGE_WEBHOOK_STYLE_COMMENT,
+                    new TemplateTypes.ImageMessage()
+            ).migrateFrom("discordScreenshotMessageWebhookStyle",
+                            value -> value.replace("{screenshot_url}", TemplateParameter.IMAGE_URL.getPlaceholder())
+            ).build();
 
-        discordImageMessageStyle = existedDiscordChatStyle.getOrElse("discordImageMessageStyle", DISCORD_IMAGE_MESSAGE_STYLE_DEFAULT);
-        discordChatStyle.set("discordImageMessageStyle", discordImageMessageStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordImageMessageStyle", DISCORD_IMAGE_MESSAGE_STYLE_COMMENT);
-        discordImageMessageStyle = validateJsonValue(discordImageMessageStyle, DISCORD_IMAGE_MESSAGE_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.ItemDisplay>> ITEM_DISPLAY_TEMPLATE =
+            jsonTemplate("discordItemDisplayStyle",
+                    DISCORD_ITEM_DISPLAY_STYLE_DEFAULT,
+                    DISCORD_ITEM_DISPLAY_STYLE_COMMENT,
+                    new TemplateTypes.ItemDisplay()
+            ).build();
 
-        discordImageMessageWebhookStyle = existedDiscordChatStyle.getOrElse("discordImageMessageWebhookStyle", DISCORD_IMAGE_MESSAGE_WEBHOOK_STYLE_DEFAULT);
-        discordChatStyle.set("discordImageMessageWebhookStyle", discordImageMessageWebhookStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordImageMessageWebhookStyle", DISCORD_IMAGE_MESSAGE_WEBHOOK_STYLE_COMMENT);
-        discordImageMessageWebhookStyle = validateJsonValue(discordImageMessageWebhookStyle, DISCORD_IMAGE_MESSAGE_WEBHOOK_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.ServerStarted>> SERVER_STARTED_MESSAGE_TEMPLATE =
+            jsonTemplate("discordServerStartedMessageStyle",
+                    DISCORD_SERVER_STARTED_MESSAGE_STYLE_DEFAULT,
+                    DISCORD_SERVER_STARTED_MESSAGE_STYLE_COMMENT,
+                    new TemplateTypes.ServerStarted()
+            ).build();
 
-        discordServerStartedMessageStyle = existedDiscordChatStyle.getOrElse("discordServerStartedMessageStyle", DISCORD_SERVER_STARTED_MESSAGE_STYLE_DEFAULT);
-        discordChatStyle.set("discordServerStartedMessageStyle", discordServerStartedMessageStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordServerStartedMessageStyle", DISCORD_SERVER_STARTED_MESSAGE_STYLE_COMMENT);
-        discordServerStartedMessageStyle = validateJsonValue(discordServerStartedMessageStyle, DISCORD_SERVER_STARTED_MESSAGE_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.LocalServerStated>> LOCAL_SERVER_STARTED_MESSAGE_TEMPLATE =
+            jsonTemplate("discordLocalServerStartedMessageStyle",
+                    DISCORD_LOCAL_SERVER_STARTED_MESSAGE_STYLE_DEFAULT,
+                    DISCORD_LOCAL_SERVER_STARTED_MESSAGE_STYLE_COMMENT,
+                    new TemplateTypes.LocalServerStated()
+            ).build();
 
-        discordLocalServerStartedMessageStyle = existedDiscordChatStyle.getOrElse("discordLocalServerStartedMessageStyle", DISCORD_LOCAL_SERVER_STARTED_MESSAGE_STYLE_DEFAULT);
-        discordChatStyle.set("discordLocalServerStartedMessageStyle", discordLocalServerStartedMessageStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordLocalServerStartedMessageStyle", DISCORD_LOCAL_SERVER_STARTED_MESSAGE_STYLE_COMMENT);
-        discordLocalServerStartedMessageStyle = validateJsonValue(discordLocalServerStartedMessageStyle, DISCORD_LOCAL_SERVER_STARTED_MESSAGE_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.ServerClosed>> SERVER_CLOSED_MESSAGE_TEMPLATE =
+            jsonTemplate("discordServerClosedMessageStyle",
+                    DISCORD_SERVER_CLOSED_MESSAGE_STYLE_DEFAULT,
+                    DISCORD_SERVER_CLOSED_MESSAGE_STYLE_COMMENT,
+                    new TemplateTypes.ServerClosed()
+            ).build();
 
-        discordServerClosedMessageStyle = existedDiscordChatStyle.getOrElse("discordServerClosedMessageStyle", DISCORD_SERVER_CLOSED_MESSAGE_STYLE_DEFAULT);
-        discordChatStyle.set("discordServerClosedMessageStyle", discordServerClosedMessageStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordServerClosedMessageStyle", DISCORD_SERVER_CLOSED_MESSAGE_STYLE_COMMENT);
-        discordServerClosedMessageStyle = validateJsonValue(discordServerClosedMessageStyle, DISCORD_SERVER_CLOSED_MESSAGE_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.PinnedStatusUnavailable>> PINNED_STATUS_MESSAGE_SERVER_UNAVAILABLE_TEMPLATE =
+            jsonTemplate("discordPinnedStatusMessageServerUnavailableStyle",
+                    DISCORD_PINNED_STATUS_MESSAGE_SERVER_UNAVAILABLE_STYLE_DEFAULT,
+                    DISCORD_PINNED_STATUS_MESSAGE_SERVER_UNAVAILABLE_STYLE_COMMENT,
+                    new TemplateTypes.PinnedStatusUnavailable()
+            ).build();
 
-        discordPinnedStatusMessageServerUnavailableStyle = existedDiscordChatStyle.getOrElse("discordPinnedStatusMessageServerUnavailableStyle", DISCORD_PINNED_STATUS_MESSAGE_SERVER_UNAVAILABLE_STYLE_DEFAULT);
-        discordChatStyle.set("discordPinnedStatusMessageServerUnavailableStyle", discordPinnedStatusMessageServerUnavailableStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPinnedStatusMessageServerUnavailableStyle", DISCORD_PINNED_STATUS_MESSAGE_SERVER_UNAVAILABLE_STYLE_COMMENT);
-        discordPinnedStatusMessageServerUnavailableStyle = validateJsonValue(discordPinnedStatusMessageServerUnavailableStyle, DISCORD_PINNED_STATUS_MESSAGE_SERVER_UNAVAILABLE_STYLE_DEFAULT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.PinnedStatusAvailable>> PINNED_STATUS_MESSAGE_SERVER_AVAILABLE_TEMPLATE =
+            jsonTemplate("discordPinnedStatusMessageServerAvailableStyle",
+                    DISCORD_PINNED_STATUS_MESSAGE_SERVER_AVAILABLE_STYLE_DEFAULT,
+                    DISCORD_PINNED_STATUS_MESSAGE_SERVER_AVAILABLE_STYLE_COMMENT,
+                    new TemplateTypes.PinnedStatusAvailable()
+            ).build();
 
-        discordPinnedStatusMessageServerAvailableStyle = existedDiscordChatStyle.getOrElse("discordPinnedStatusMessageServerAvailableStyle", DISCORD_PINNED_STATUS_MESSAGE_SERVER_AVAILABLE_STYLE_DEFAULT);
-        discordChatStyle.set("discordPinnedStatusMessageServerAvailableStyle", discordPinnedStatusMessageServerAvailableStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPinnedStatusMessageServerAvailableStyle", DISCORD_PINNED_STATUS_MESSAGE_SERVER_AVAILABLE_STYLE_COMMENT);
-        discordPinnedStatusMessageServerAvailableStyle = validateJsonValue(discordPinnedStatusMessageServerAvailableStyle, DISCORD_PINNED_STATUS_MESSAGE_SERVER_AVAILABLE_STYLE_DEFAULT);
+    public static final ConfigParameter<String, String> PINNED_STATUS_MESSAGE_PLAYER_LIST_DELIMITER =
+            ConfigParameter.ofString("discordPinnedStatusMessagePlayerListDelimiter")
+                    .defaultValue(DISCORD_PINNED_STATUS_MESSAGE_PLAYER_LIST_DELIMITER_DEFAULT)
+                    .comment(DISCORD_PINNED_STATUS_MESSAGE_PLAYER_LIST_DELIMITER_COMMENT)
+                    .build();
 
-        discordPinnedStatusMessagePlayerListDelimiter = existedDiscordChatStyle.getOrElse("discordPinnedStatusMessagePlayerListDelimiter", DISCORD_PINNED_STATUS_MESSAGE_PLAYER_LIST_DELIMITER_DEFAULT);
-        discordChatStyle.set("discordPinnedStatusMessagePlayerListDelimiter", discordPinnedStatusMessagePlayerListDelimiter);
-        discordChatStyle.setComment("discordPinnedStatusMessagePlayerListDelimiter", DISCORD_PINNED_STATUS_MESSAGE_PLAYER_LIST_DELIMITER_COMMENT);
+    public static final ConfigParameter<String, StringTemplate<TemplateTypes.PlayerListNickname>> PINNED_STATUS_MESSAGE_PLAYER_LIST_NICKNAME_TEMPLATE =
+            ConfigParameter.ofString("discordPinnedStatusMessagePlayerListNicknameStyle")
+                    .defaultValue(DISCORD_PINNED_STATUS_MESSAGE_PLAYER_LIST_NICKNAME_STYLE_DEFAULT)
+                    .comment(DISCORD_PINNED_STATUS_MESSAGE_PLAYER_LIST_NICKNAME_STYLE_COMMENT)
+                    .transform(t -> new StringTemplate<TemplateTypes.PlayerListNickname>(t))
+                    .build();
 
-        discordPinnedStatusMessagePlayerListNicknameStyle = existedDiscordChatStyle.getOrElse("discordPinnedStatusMessagePlayerListNicknameStyle", DISCORD_PINNED_STATUS_MESSAGE_PLAYER_LIST_NICKNAME_STYLE_DEFAULT);
-        discordChatStyle.set("discordPinnedStatusMessagePlayerListNicknameStyle", discordPinnedStatusMessagePlayerListNicknameStyle);
-        discordChatStyle.setComment("discordPinnedStatusMessagePlayerListNicknameStyle", DISCORD_PINNED_STATUS_MESSAGE_PLAYER_LIST_NICKNAME_STYLE_COMMENT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.PinnedStatusOnlinePlayers>> PINNED_STATUS_MESSAGE_TEMPLATE =
+            jsonTemplate("discordPinnedStatusMessageStyle",
+                    DISCORD_PINNED_STATUS_MESSAGE_STYLE_DEFAULT,
+                    DISCORD_PINNED_STATUS_MESSAGE_STYLE_COMMENT,
+                    new TemplateTypes.PinnedStatusOnlinePlayers()
+            ).build();
 
-        discordPinnedStatusMessageStyle = existedDiscordChatStyle.getOrElse("discordPinnedStatusMessageStyle", DISCORD_PINNED_STATUS_MESSAGE_STYLE_DEFAULT);
-        discordChatStyle.set("discordPinnedStatusMessageStyle", discordPinnedStatusMessageStyle.replace("\r", ""));
-        discordChatStyle.setComment("discordPinnedStatusMessageStyle", DISCORD_PINNED_STATUS_MESSAGE_STYLE_COMMENT);
-        discordPinnedStatusMessageStyle = validateJsonValue(discordPinnedStatusMessageStyle, DISCORD_PINNED_STATUS_MESSAGE_STYLE_DEFAULT);
+    public static final ConfigParameter<String, StringTemplate<TemplateTypes.GuildForwardedMessageWebhookUsername>> GUILD_FORWARDED_MESSAGE_WEBHOOK_USERNAME_TEMPLATE =
+            ConfigParameter.ofString("discordGuildForwardedMessageWebhookUsernameStyle")
+                    .defaultValue(DISCORD_GUILD_FORWARDED_MESSAGE_WEBHOOK_USERNAME_STYLE_DEFAULT)
+                    .comment(DISCORD_GUILD_FORWARDED_MESSAGE_WEBHOOK_USERNAME_STYLE_COMMENT)
+                    .migrateFrom("discordGuildForwardedMessageUserNameStyle")
+                    .transform(t -> new StringTemplate<TemplateTypes.GuildForwardedMessageWebhookUsername>(t))
+                    .build();
 
-        discordGuildForwardedMessageUserNameStyle = existedDiscordChatStyle.getOrElse("discordGuildForwardedMessageUserNameStyle", DISCORD_GUILD_FORWARDED_MESSAGE_USERNAME_STYLE_DEFAULT);
-        discordChatStyle.set("discordGuildForwardedMessageUserNameStyle", discordGuildForwardedMessageUserNameStyle);
-        discordChatStyle.setComment("discordGuildForwardedMessageUserNameStyle", DISCORD_GUILD_FORWARDED_MESSAGE_USERNAME_STYLE_COMMENT);
+    public static final ConfigParameter<String, JsonTemplate<TemplateTypes.GuildForwardedMessage>> GUILD_FORWARDED_MESSAGE_TEMPLATE =
+            jsonTemplate("discordGuildForwardedMessageStyle",
+                    DISCORD_GUILD_FORWARDED_MESSAGE_STYLE_DEFAULT,
+                    DISCORD_GUILD_FORWARDED_MESSAGE_STYLE_COMMENT,
+                    new TemplateTypes.GuildForwardedMessage()
+            ).build();
 
-        migrateScreenshotMessageStyle(existedDiscordChatStyle, discordChatStyle);
+    public static final ConfigParameter<String, StringTemplate<TemplateTypes.SharedWaypoint>> XAERO_WAYPOINT_TEMPLATE =
+            ConfigParameter.ofString("discordXaeroWaypointStyle")
+                    .defaultValue(DISCORD_XAERO_WAYPOINT_STYLE_DEFAULT)
+                    .comment(DISCORD_XAERO_WAYPOINT_STYLE_COMMENT)
+                    .validator((value, fallback) -> value.isBlank() ? fallback : value)
+                    .transform(t -> new StringTemplate<TemplateTypes.SharedWaypoint>(t))
+                    .build();
 
-        return discordChatStyle;
+    private static <T extends TemplateType> ConfigParameterBuilder<String, JsonTemplate<T>> jsonTemplate(
+            String key,
+            String defaultValue,
+            String comment,
+            T templateType
+    ) {
+        return ConfigParameter.ofString(key)
+                .defaultValue(defaultValue)
+                .comment(comment)
+                .normalize(value -> value.replace("\r", ""))
+                .validator(DiscordChatStyleConfig::validateJsonValue)
+                .transform(t -> new JsonTemplate<>(t, templateType));
     }
 
     private static String validateJsonValue(String jsonValue, String defaultValue) {
         if (jsonValue.isBlank())
             return defaultValue;
 
-        try{
+        try {
             JsonObject jsonObject = GSON.fromJson(jsonValue, JsonObject.class);
 
             if (!jsonObject.has("content") && !jsonObject.has("embed"))
                 throw new JsonSyntaxException("Json should contains \"content\" or \"embed\" keys");
 
-            return jsonValue.replace("\r", "");
-        } catch (JsonSyntaxException e){
+            return jsonValue;
+        } catch (JsonSyntaxException e) {
             LOGGER.warn("Error on parsing discord message style json: {}", e.getMessage());
-            LOGGER.warn(jsonValue.replace("\r", ""));
+            LOGGER.warn(jsonValue);
             LOGGER.warn("Default style will be used");
             return defaultValue;
         }
     }
 
-    /**
-     * Migration method for configs generated with version 2.7.0 or less
-     * @since 2.8.0
-     */
-    private static void migrateScreenshotMessageStyle(CommentedConfig existedDiscordChatStyle, CommentedConfig newDiscordChatStyle){
-        if (existedDiscordChatStyle.contains("discordScreenshotMessageStyle")){
-            String existedOldStyle = existedDiscordChatStyle.getOrElse("discordScreenshotMessageStyle", DISCORD_IMAGE_MESSAGE_STYLE_DEFAULT)
-                    .replace("{screenshot_url}", Parameters.IMAGE_URL);
-            newDiscordChatStyle.set("discordImageMessageStyle", existedOldStyle.replace("\r", ""));
-            discordImageMessageStyle = validateJsonValue(existedOldStyle, DISCORD_IMAGE_MESSAGE_STYLE_DEFAULT);
-            LOGGER.info("[discordChatStyle] Migrating \"discordScreenshotMessageStyle\" → \"discordImageMessageStyle\"");
-        }
+    public static CommentedConfig load(CommentedConfig commonConfig) {
+        CommentedConfig discordChatStyleConfig = commonConfig.getOrElse("discordChatStyle", commonConfig.createSubConfig());
+        ConfigSection.loadAll(DiscordChatStyleConfig.class, discordChatStyleConfig, discordChatStyleConfig);
 
-        if (existedDiscordChatStyle.contains("discordScreenshotMessageWebhookStyle")){
-            String existedOldStyle = existedDiscordChatStyle.getOrElse("discordScreenshotMessageWebhookStyle", DISCORD_IMAGE_MESSAGE_WEBHOOK_STYLE_DEFAULT)
-                    .replace("{screenshot_url}", Parameters.IMAGE_URL);
-            newDiscordChatStyle.set("discordImageMessageWebhookStyle", existedOldStyle.replace("\r", ""));
-            discordImageMessageWebhookStyle = validateJsonValue(existedOldStyle, DISCORD_IMAGE_MESSAGE_WEBHOOK_STYLE_DEFAULT);
-            LOGGER.info("[discordChatStyle] Migrating \"discordScreenshotMessageWebhookStyle\" → \"discordImageMessageWebhookStyle\"");
-        }
+        return discordChatStyleConfig;
     }
 }

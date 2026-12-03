@@ -1,36 +1,31 @@
 package com.denisnumb.discord_chat_mod.chat_images;
 
 import com.denisnumb.discord_chat_mod.chat_images.model.AbstractImage;
-import com.denisnumb.discord_chat_mod.chat_images.model.AnimatedImage;
-import com.denisnumb.discord_chat_mod.chat_images.model.Image;
-import com.denisnumb.discord_chat_mod.chat_images.widgets.FlowButtonLayout;
-import com.denisnumb.discord_chat_mod.chat_images.widgets.FlowButtonLayout.ButtonSlot;
+import com.denisnumb.discord_chat_mod.gui.FlowButtonLayout;
+import com.denisnumb.discord_chat_mod.gui.FlowButtonLayout.ButtonSlot;
 import com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils;
-import com.denisnumb.discord_chat_mod.chat_images.widgets.PlayerSelectionPopup;
+import com.denisnumb.discord_chat_mod.gui.PlayerSelectionPopup;
+import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.denisnumb.discord_chat_mod.network.image.ImageTransceiver;
 import com.denisnumb.discord_chat_mod.network.image.model.ImagePartPacketPayload;
 import com.denisnumb.discord_chat_mod.network.image.model.SendTarget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Checkbox;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Checkbox;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslateClient;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
 
 public class ImageSendScreen extends Screen {
     private static final int BUTTON_HEIGHT = 20;
@@ -119,18 +114,15 @@ public class ImageSendScreen extends Screen {
         int imageNameBoxWidth = Math.min(180, Math.max(90, this.width / 5));
         int aboveButtonsY = topRowY - 26;
 
-        spoilerCheckbox = new Checkbox((
-                this.width - imageNameBoxWidth) / 2 + imageNameBoxWidth / 2,
-                aboveButtonsY,
-                20,
-                20,
-                Component.literal(getTranslateClient(SEND_AS_SPOILER)),
-                false
+        spoilerCheckbox = new Checkbox(
+                (this.width - imageNameBoxWidth) / 2 + imageNameBoxWidth / 2,
+                aboveButtonsY, 20, 20,
+                MinecraftLocaleProvider.SendImage.Screen.sendAsSpoiler(), false
         );
         addRenderableWidget(spoilerCheckbox);
 
         imageNameBox = new EditBox(this.font, 0, 0, imageNameBoxWidth, 20, Component.literal(""));
-        imageNameBox.setHint(Component.literal(getTranslateClient(IMAGE_DISPLAY_NAME)));
+        imageNameBox.setHint(MinecraftLocaleProvider.SendImage.Screen.imageDisplayName());
         imageNameBox.setMaxLength(64);
         imageNameBox.setPosition(spoilerCheckbox.getX() - imageNameBoxWidth - BUTTON_SPACING, aboveButtonsY);
         imageNameBox.setValue(defaultImageDisplayName);
@@ -145,20 +137,20 @@ public class ImageSendScreen extends Screen {
                 : localPlayer.getScoreboard().getPlayerTeam(localPlayer.getTeam().getName());
 
         List<ActionDef> defs = new ArrayList<>();
-        defs.add(new ActionDef(Component.literal(getTranslateClient(SEND_PUBLIC)), btn -> sendPublic()));
+        defs.add(new ActionDef(MinecraftLocaleProvider.SendImage.Screen.sendPublic(), btn -> sendPublic()));
 
         if (!otherPlayers.isEmpty()) {
-            defs.add(new ActionDef(Component.literal(getTranslateClient(SEND_TO_PLAYERS)), btn -> {
+            defs.add(new ActionDef(MinecraftLocaleProvider.SendImage.Screen.sendToPlayers(), btn -> {
                 setMainControlsVisible(false);
                 playerSelectionPopup.show(this.width, this.height, getOtherPlayers());
             }));
         }
 
         if (team != null) {
-            String teamName = team.getName();
-            defs.add(new ActionDef(Component.literal(String.format(getTranslateClient(SEND_TO_TEAM), teamName)), btn -> sendToTeam(team)));
+            String teamName = team.getDisplayName().getString();
+            defs.add(new ActionDef(MinecraftLocaleProvider.SendImage.Screen.sendToTeam(teamName), btn -> sendToTeam(team)));
         }
-        defs.add(new ActionDef(Component.literal(getTranslateClient(CANCEL)), btn -> cancelAndRestorePreviousScreen()));
+        defs.add(new ActionDef(MinecraftLocaleProvider.cancel(), btn -> cancelAndRestorePreviousScreen()));
 
         return defs;
     }
@@ -196,11 +188,7 @@ public class ImageSendScreen extends Screen {
         int centerX = (this.width - renderWidth) / 2;
         int centerY = ((this.height - 60) - renderHeight) / 2;
 
-        ResourceLocation resourceLocation = image instanceof AnimatedImage gif
-                ? gif.getCurrentFrame()
-                : ((Image) image).resourceLocation;
-
-        graphics.blit(resourceLocation,
+        graphics.blit(image.getRenderFrame(),
                 centerX, centerY, 0, 0,
                 renderWidth, renderHeight,
                 renderWidth, renderHeight
@@ -243,14 +231,12 @@ public class ImageSendScreen extends Screen {
 
     private ImagePartPacketPayload buildPayload(SendTarget sendTarget) {
         String fileName = System.currentTimeMillis() + ImageUtils.mimeTypeToFileExt(imageMimeType);
-        if (spoilerCheckbox.selected())
-            fileName = ImageUtils.SPOILER_PREFIX + fileName;
 
         String displayName = imageNameBox.getValue();
         if (displayName.isBlank())
-            displayName = getTranslateClient(IMAGE);
+            displayName = MinecraftLocaleProvider.image().getString();
 
-        return new ImagePartPacketPayload(null, fileName, imageMimeType, displayName, sendTarget, imageBytes);
+        return new ImagePartPacketPayload(null, fileName, imageMimeType, displayName, spoilerCheckbox.selected(), sendTarget, imageBytes);
     }
 
     private void sendPublic() {
