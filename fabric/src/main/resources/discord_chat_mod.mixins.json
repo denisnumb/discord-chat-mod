@@ -29,7 +29,6 @@
     "ScreenshotMixin",
     "ClientPacketListenerMixin",
     "StringSplitterMixin",
-    "PreparedTextBuilderMixin",
     "GuiMessageLineMixin"
   ],
   "injectors": {

@@ -11,7 +11,7 @@ import com.denisnumb.discord_chat_mod.discord.chat.model.DiscordAttachment;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -90,7 +90,7 @@ public final class MinecraftIconParser {
         if (stack.isEmpty())
             return Optional.empty();
 
-        Identifier model = getItemModel(stack);
+        ResourceLocation model = getItemModel(stack);
         boolean withGlint = stack.hasFoil();
 
         if (model.getNamespace().equals("minecraft"))
@@ -109,7 +109,7 @@ public final class MinecraftIconParser {
     }
 
 
-    private static MinecraftIcon parseVanillaIcon(Identifier model, boolean withGlint, String attachmentName) {
+    private static MinecraftIcon parseVanillaIcon(ResourceLocation model, boolean withGlint, String attachmentName) {
         String url = VANILLA_ICONS_URL + model.getPath() + ".png";
         if (!withGlint)
             return new MinecraftIcon(url, null);
@@ -170,8 +170,8 @@ public final class MinecraftIconParser {
         return "attachment://" + attachmentName;
     }
 
-    private static Identifier getItemModel(ItemStack stack) {
-        Identifier model = stack.get(DataComponents.ITEM_MODEL);
+    private static ResourceLocation getItemModel(ItemStack stack) {
+        ResourceLocation model = stack.get(DataComponents.ITEM_MODEL);
         return model != null ? model : BuiltInRegistries.ITEM.getKey(stack.getItem());
     }
 

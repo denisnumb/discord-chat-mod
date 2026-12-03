@@ -15,7 +15,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -686,7 +686,7 @@ public class EmojiPickerPopup {
     private static boolean drawImageFit(GuiGraphics graphics, @Nullable AbstractImage image, int boxX, int boxY, int boxWidth, int boxHeight) {
         if (image == null)
             return false;
-        Identifier frame = image.getRenderFrame();
+        ResourceLocation frame = image.getRenderFrame();
         if (frame == null)
             return false;
 

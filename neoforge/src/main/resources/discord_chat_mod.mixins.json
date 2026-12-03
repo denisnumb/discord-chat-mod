@@ -25,7 +25,6 @@
     "SuggestionsListAccessorMixin",
     "ClientPacketListenerMixin",
     "StringSplitterMixin",
-    "PreparedTextBuilderMixin",
     "GuiMessageLineMixin"
   ],
   "injectors": {

@@ -47,7 +47,7 @@ public final class DiscordLinkCommand {
                 .then(Commands.literal("unlink").executes(ctx -> unlink(ctx.getSource())))
                 .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
                 .then(Commands.literal("admin")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("unlink")
                                 .then(Commands.argument("player", StringArgumentType.word())
                                         .suggests(LINKED_PLAYER_SUGGESTIONS)
