@@ -1,9 +1,8 @@
 package com.denisnumb.discord_chat_mod.chat_images.utils;
 
 import com.denisnumb.discord_chat_mod.chat_images.model.ImageSize;
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
+import com.denisnumb.discord_chat_mod.config.configs.ClientConfig;
 import com.mojang.blaze3d.platform.NativeImage;
-import org.jetbrains.annotations.Nullable;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -15,12 +14,14 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.Map;
 
 import static com.denisnumb.discord_chat_mod.chat_images.ImageStorage.*;
 
-public class ImageUtils {
+public final class ImageUtils {
+    private ImageUtils() {}
+
     public static final String SPOILER_PREFIX = "/SPOILER_";
+    public static final String SPOILER_QUERY_PARAM = "spoiler=1";
     public static final String LOCAL_RESOURCE_PREFIX = "https://localResource/";
 
     public static boolean isGifPlatformUrl(String url) {
@@ -80,7 +81,7 @@ public class ImageUtils {
             HttpURLConnection connection = (HttpURLConnection) new URI(url).toURL().openConnection();
             connection.setRequestProperty("User-Agent", "Mozilla/5.0");
             connection.setRequestMethod("HEAD");
-            int loadTimeout = ConfigProvider.getConfig().imageLoadTimeoutMs();
+            int loadTimeout = ClientConfig.IMAGE_LOAD_TIMEOUT_MS.get();
             connection.setConnectTimeout(loadTimeout);
             connection.setReadTimeout(loadTimeout);
             connection.connect();
@@ -91,9 +92,9 @@ public class ImageUtils {
         }
     }
 
-    public static InputStream getInputStreamFromUrl(String url) throws IOException, URISyntaxException {
+    public static InputStream getImageInputStreamFromUrl(String url) throws IOException, URISyntaxException {
         HttpURLConnection conn = (HttpURLConnection) new URI(url).toURL().openConnection();
-        int loadTimeout = ConfigProvider.getConfig().imageLoadTimeoutMs();
+        int loadTimeout = ClientConfig.IMAGE_LOAD_TIMEOUT_MS.get();
         conn.setConnectTimeout(loadTimeout);
         conn.setReadTimeout(loadTimeout);
         conn.setRequestProperty("User-Agent",
@@ -102,28 +103,6 @@ public class ImageUtils {
                         + "Chrome/124.0.0.0 Safari/537.36");
 
         return conn.getInputStream();
-    }
-
-    @Nullable
-    public static <K, V> V waitForLocalResource(Map<K, V> map, K key, long timeoutMillis, long pollIntervalMillis) {
-        long startTime = System.currentTimeMillis();
-
-        while (System.currentTimeMillis() - startTime < timeoutMillis) {
-            synchronized (map) {
-                if (map.containsKey(key)) {
-                    return map.get(key);
-                }
-            }
-
-            try {
-                Thread.sleep(pollIntervalMillis);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-
-        return null;
     }
 
     public static byte[] convertToPngIfNeeded(byte[] imageBytes) throws IOException {
@@ -148,8 +127,27 @@ public class ImageUtils {
         return imageUrl.startsWith(LOCAL_RESOURCE_PREFIX);
     }
 
-    public static boolean isSpoilerImageUrl(String imageUrl){
-        return imageUrl.contains(SPOILER_PREFIX);
+    public static boolean isSpoilerImageUrl(String imageUrl) {
+        return imageUrl.contains(SPOILER_PREFIX) || hasSpoilerQueryParam(imageUrl);
+    }
+
+    private static boolean hasSpoilerQueryParam(String imageUrl) {
+        int queryStart = imageUrl.indexOf('?');
+        if (queryStart == -1) {
+            return false;
+        }
+
+        String query = imageUrl.substring(queryStart + 1);
+        for (String param : query.split("&")) {
+            if (param.equals(SPOILER_QUERY_PARAM)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static String addSpoilerQueryParam(String imageUrl) {
+        return imageUrl + (imageUrl.contains("?") ? "&" : "?") + SPOILER_QUERY_PARAM;
     }
 
     public static ImageSize getImageScaledSize(int width, int height){

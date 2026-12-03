@@ -1,5 +1,6 @@
 package com.denisnumb.discord_chat_mod.mixin;
 
+import com.denisnumb.discord_chat_mod.config.configs.ClientConfig;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownEditBoxParser;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownToComponentConverter;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -15,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.subFormattedCharSequence;
+import static com.denisnumb.discord_chat_mod.utils.FormattedCharSequenceUtils.subFormattedCharSequence;
 
 
 @Mixin(EditBox.class)
@@ -43,12 +44,10 @@ public abstract class EditBoxMixin {
             )
     )
     private void prepareMarkdown(GuiGraphics guiGraphics, int i, int j, float f, CallbackInfo ci, @Local String string) {
-        if (!string.isEmpty() && !value.startsWith("/")) {
+        if (ClientConfig.ENABLE_MARKDOWN_PREVIEW.get() && !string.isEmpty() && !value.startsWith("/")) {
             if (!string.equals(discord_chat_mod$lastInput)){
                 discord_chat_mod$lastInput = string;
-                Component markdown = new MarkdownToComponentConverter(
-                        MarkdownEditBoxParser.parseMarkdown(string)
-                ).convertMarkdownTokensWithSpecialCharsToComponent();
+                Component markdown = MarkdownToComponentConverter.convertTokens(MarkdownEditBoxParser.parseMarkdown(string));
 
                 this.discord_chat_mod$markdownValid = markdown.getString().equals(string);
                 this.discord_chat_mod$cachedMarkdown = this.discord_chat_mod$markdownValid ? markdown.getVisualOrderText() : null;
@@ -69,6 +68,10 @@ public abstract class EditBoxMixin {
             require = 0
     )
     public FormattedCharSequence modifyBeforeCursorDrawString(FormattedCharSequence formattedCharSequence){
+        if (!ClientConfig.ENABLE_MARKDOWN_PREVIEW.get()){
+            return formattedCharSequence;
+        }
+
         String currentInput = this.font.plainSubstrByWidth(this.value.substring(this.displayPos), this.getInnerWidth());
         int stringLenBeforeCursor = this.cursorPos - this.displayPos;
         boolean cursorInBounds = stringLenBeforeCursor >= 0 && stringLenBeforeCursor <= currentInput.length();
@@ -90,6 +93,10 @@ public abstract class EditBoxMixin {
             require = 0
     )
     public FormattedCharSequence modifyAfterCursorDrawString(FormattedCharSequence formattedCharSequence){
+        if (!ClientConfig.ENABLE_MARKDOWN_PREVIEW.get()){
+            return formattedCharSequence;
+        }
+
         String currentInput = this.font.plainSubstrByWidth(this.value.substring(this.displayPos), this.getInnerWidth());
         int stringLenBeforeCursor = this.cursorPos - this.displayPos;
 
