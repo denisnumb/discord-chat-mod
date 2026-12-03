@@ -3,7 +3,6 @@ package com.denisnumb.discord_chat_mod.mixin.chat_style;
 import com.denisnumb.discord_chat_mod.MinecraftEvents;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -27,7 +26,6 @@ public abstract class ServerPlayerMixin extends Player {
             require = 0
     )
     private Component modifyDeathMessage(Component original) {
-        return MinecraftEvents.handlePlayerOrPetDie(((CombatTrackerAccessorMixin) getCombatTracker()).getEntries(), this)
-                .orElse(original);
+        return MinecraftEvents.handlePlayerOrPetDie(original, this).orElse(original);
     }
 }

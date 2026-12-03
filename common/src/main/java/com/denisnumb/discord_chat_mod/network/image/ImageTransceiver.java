@@ -1,11 +1,16 @@
 package com.denisnumb.discord_chat_mod.network.image;
 
+import com.denisnumb.discord_chat_mod.compat.vanish.VanishCompatProvider;
 import com.denisnumb.discord_chat_mod.DiscordChatMod;
-import com.denisnumb.discord_chat_mod.MinecraftUtils;
+import com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageFormatter;
+import com.denisnumb.discord_chat_mod.discord.chat.model.DiscordMessageComponents;
+import com.denisnumb.discord_chat_mod.utils.ComponentUtils;
+import com.denisnumb.discord_chat_mod.utils.MinecraftUtils;
 import com.denisnumb.discord_chat_mod.chat_images.ImageStorage;
-import com.denisnumb.discord_chat_mod.discord.chat_style.MessageType;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
-import com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender;
+import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.denisnumb.discord_chat_mod.network.BigPacketsTransceiver;
 import com.denisnumb.discord_chat_mod.network.PlatformPacketDistributor;
 import com.denisnumb.discord_chat_mod.network.image.model.ImagePartPacketPayload;
@@ -13,34 +18,27 @@ import com.denisnumb.discord_chat_mod.network.image.model.SendTarget;
 import com.denisnumb.discord_chat_mod.network.image.model.SendTargetAdapter;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.denisnumb.discord_chat_mod.discord.chat.model.DiscordAttachment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
 
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
-import static com.denisnumb.discord_chat_mod.ColorUtils.Color.CHAT_LINK_COLOR;
+import static com.denisnumb.discord_chat_mod.chat.MinecraftMessageSender.*;
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.isDiscordConnected;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslate;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslateClient;
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.*;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
 import static com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils.LOCAL_RESOURCE_PREFIX;
-import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.*;
-import static com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry.getAllContexts;
-import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.*;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.*;
+import static com.denisnumb.discord_chat_mod.discord.DiscordGuildRegistry.getAllContexts;
 
-public class ImageTransceiver {
+public final class ImageTransceiver {
+    private ImageTransceiver() {}
+
     private static final Gson gson = new GsonBuilder()
             .registerTypeAdapter(SendTarget.class, new SendTargetAdapter())
             .create();
@@ -52,13 +50,12 @@ public class ImageTransceiver {
         long currentTime = System.currentTimeMillis();
 
         if (currentTime - lastImageSendTime < 2000) {
-            MinecraftUtils.showTitleBarMessage(Component.literal(
-                    getTranslateClient(IMAGE_SEND_COOLDOWN)
-            ).withColor(ChatFormatting.YELLOW.getColor()));
+            MinecraftUtils.showTitleBarMessage(MinecraftLocaleProvider.SendImage.cooldown()
+                    .withColor(ChatFormatting.YELLOW.getColor()));
             return;
         }
 
-        MinecraftUtils.showTitleBarMessage(Component.literal(getTranslateClient(SENDING_IMAGE)));
+        MinecraftUtils.showTitleBarMessage(MinecraftLocaleProvider.SendImage.sending());
         networkPool.execute(() -> {
             try {
                 byte[] data = gson.toJson(payload).getBytes(StandardCharsets.UTF_8);
@@ -68,6 +65,7 @@ public class ImageTransceiver {
                         PlatformPacketDistributor.sendToServer(new ImagePartPacket(currentTime, partIndex, totalParts, part))
                 );
             } catch (Exception e) {
+                DiscordChatMod.LOGGER.error("ImageSendError: ", e);
                 sendErrorMessageToPlayer(fromPlayer, e.getMessage());
             }
         });
@@ -115,7 +113,10 @@ public class ImageTransceiver {
     }
 
     private static void sendImageToAllPlayers(ImagePartPacketPayload payload, ServerPlayer fromPlayer) {
-        List<ServerPlayer> players = getServerPlayerList(fromPlayer);
+        List<ServerPlayer> players = getServerPlayerList(fromPlayer).stream()
+                .filter(p -> VanishCompatProvider.canSeePlayer(fromPlayer, p))
+                .toList();
+
         sendImageDataToPlayers(payload, fromPlayer, players, localResourceUrl -> {
             Component imageComponent = makeImageComponent(payload.displayName(), localResourceUrl);
             sendMessageToAllPlayersFromPlayer(fromPlayer, imageComponent);
@@ -126,6 +127,7 @@ public class ImageTransceiver {
         SendTarget.Players target = (SendTarget.Players) payload.sendTarget();
         List<ServerPlayer> players = getServerPlayerList(fromPlayer).stream()
                 .filter(p -> target.nicknames().contains(p.getGameProfile().name()))
+                .filter(p -> VanishCompatProvider.canSeePlayer(p, fromPlayer))
                 .toList();
 
         sendImageDataToPlayers(payload, fromPlayer, players, localResourceUrl -> {
@@ -140,6 +142,7 @@ public class ImageTransceiver {
         Collection<String> teamNicknames = team.getPlayers();
         List<ServerPlayer> players = getServerPlayerList(fromPlayer).stream()
                 .filter(p -> teamNicknames.contains(p.getGameProfile().name()))
+                .filter(p -> VanishCompatProvider.canSeePlayer(fromPlayer, p))
                 .toList();
 
         sendImageDataToPlayers(payload, fromPlayer, players, localResourceUrl -> {
@@ -153,10 +156,7 @@ public class ImageTransceiver {
     }
 
     private static Component makeImageComponent(String displayName, String localResourceUrl) {
-        return Component.literal(displayName).withStyle(style ->
-                style.withColor(CHAT_LINK_COLOR)
-                        .withClickEvent(new ClickEvent.OpenUrl(URI.create(localResourceUrl)))
-        );
+        return ComponentUtils.buildUrlComponent(displayName, localResourceUrl, false);
     }
 
     private static void sendImageDataToPlayers(
@@ -167,6 +167,9 @@ public class ImageTransceiver {
     ) {
         long currentTime = System.currentTimeMillis();
         String localResourceUrl = LOCAL_RESOURCE_PREFIX + currentTime + "/" + payload.fileName();
+        String imageUrl = payload.isSpoiler()
+                ? ImageUtils.addSpoilerQueryParam(localResourceUrl)
+                : localResourceUrl;
 
         List<ServerPlayer> allRecipients = new ArrayList<>(recipients);
         if (!allRecipients.contains(fromPlayer)) {
@@ -175,7 +178,7 @@ public class ImageTransceiver {
 
         networkPool.execute(() -> {
             try {
-                byte[] data = gson.toJson(payload.withUrl(localResourceUrl)).getBytes();
+                byte[] data = gson.toJson(payload.withUrl(imageUrl)).getBytes();
                 for (ServerPlayer player : allRecipients) {
                     try {
                         BigPacketsTransceiver.send(data, (partIndex, totalParts, part) ->
@@ -184,44 +187,35 @@ public class ImageTransceiver {
                     } catch (Exception ignored) {}
                 }
 
-                onSent.accept(localResourceUrl);
+                onSent.accept(imageUrl);
             } catch (Exception e) {
+                DiscordChatMod.LOGGER.error("ImageSendError: ", e);
                 sendErrorMessageToPlayer(fromPlayer, e.getMessage());
             }
         });
     }
 
     private static void sendImageToDiscord(ImagePartPacketPayload payload, ServerPlayer fromPlayer) {
-        Map<String, String> parameters = mergeMaps(
-                Map.of(IMAGE_URL, String.format("attachment://%s", payload.fileName())),
-                buildPlayerParameters(fromPlayer)
-        );
+        String imageUrl = String.format("attachment://%s", payload.fileName());
+        DiscordAttachment image = payload.isSpoiler()
+                ? new DiscordAttachment(ImageUtils.SPOILER_PREFIX + payload.fileName(), payload.imageData(), true)
+                : new DiscordAttachment(payload.fileName(), payload.imageData());
 
-        Optional<DiscordMessageComponents> chatComponentsOpt = getDiscordMessageComponents(MessageType.IMAGE, parameters);
-        Optional<DiscordMessageComponents> webhookComponentsOpt = getDiscordMessageComponents(MessageType.IMAGE_WEBHOOK, parameters);
+        DiscordMessageComponents components = DiscordMessageFormatter.formatImageMessage(fromPlayer, imageUrl).withAttachment(image);
 
-        if (chatComponentsOpt.isPresent() && webhookComponentsOpt.isPresent()) {
-            DiscordMessageUtils.ImageData dsImageData = new DiscordMessageUtils.ImageData(payload.fileName(), payload.imageData());
-            DiscordMessageUtils.sendMessageFromPlayer(ChannelCategory.IMAGES, getAllContexts(), fromPlayer, webhookComponentsOpt.get(), chatComponentsOpt.get(), dsImageData)
-                    .ifPresentOrElse(
-                            discordUrl -> handleSuccessfulDiscordSend(payload.displayName(), discordUrl, fromPlayer),
-                            () -> sendImageToAllPlayers(payload, fromPlayer)
-                    );
-        }
+        DiscordMessageSender.sendMessageFromPlayerAndGetAttachmentUrl(ChannelCategory.IMAGES, getAllContexts(), fromPlayer, components)
+                .ifPresentOrElse(
+                        discordUrl -> handleSuccessfulDiscordSend(payload.displayName(), discordUrl, fromPlayer),
+                        () -> sendImageToAllPlayers(payload, fromPlayer)
+                );
     }
 
     private static void handleSuccessfulDiscordSend(String displayName, String imageUrl, ServerPlayer fromPlayer) {
-        Component imageComponent = Component.literal(displayName)
-                .withStyle(style -> style.withColor(CHAT_LINK_COLOR)
-                        .withClickEvent(new ClickEvent.OpenUrl(URI.create(imageUrl)))
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal(imageUrl)))
-                );
-
+        Component imageComponent = ComponentUtils.buildUrlComponent(displayName, imageUrl, true);
         sendMessageToAllPlayersFromPlayer(fromPlayer, imageComponent);
     }
 
     private static void sendErrorMessageToPlayer(Player player, String errorMessage) {
-        String message = String.format(getTranslate(SEND_IMAGE_ERROR_WITH_REASON), errorMessage);
-        player.displayClientMessage(Component.literal(message).withStyle(ChatFormatting.RED), false);
+        player.displayClientMessage(MinecraftLocaleProvider.SendImage.Error.send(errorMessage).withStyle(ChatFormatting.RED), false);
     }
 }
