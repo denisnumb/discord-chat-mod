@@ -54,7 +54,7 @@ public final class CommonConfig extends ConfigSection {
                     .defaultValue(PERMISSIONS_PROVIDER_DEFAULT)
                     .comment(PERMISSIONS_PROVIDER_COMMENT)
                     .normalize(value -> value.trim().toLowerCase(Locale.ROOT))
-                    .validator((value, fallback) -> value.matches("^(auto|luckperms|ftbranks|none)$") ? value : fallback)
+                    .validator((value, fallback) -> value.matches("^(auto|luckperms|none)$") ? value : fallback)
                     .build();
 
     public static void load(CommentedConfig commonConfig) {

@@ -135,7 +135,7 @@
   "discord_chat_mod.linking.error.group_not_found": "roleSyncMapping のグループ \"%s\" は存在しません (権限プロバイダー: %s)",
   "discord_chat_mod.linking.error.duplicate_mapping": "Discord サーバー %3$s の roleSyncMapping: エントリ \"%1$s\" = \"%2$s\" は、ロールまたはグループが既に割り当てられているため無視されます (1 グループにつき 1 ロール)",
   "discord_chat_mod.linking.error.role_sync": "%s のロールとグループを同期できませんでした: %s",
-  "discord_chat_mod.linking.error.no_permissions_provider": "roleSyncMapping が設定されていますが、ロール同期には LuckPerms または FTB Ranks が必要です (permissionsProvider)",
+  "discord_chat_mod.linking.error.no_permissions_provider": "roleSyncMapping が設定されていますが、ロール同期には LuckPerms が必要です (permissionsProvider)",
   "discord_chat_mod.linking.error.whitelist_command": "\"whitelist %s %s\" を実行できませんでした: %s",
   "discord_chat_mod.linking.error.invalid_player_name": "\"%s\" のホワイトリストを変更できません: 無効なプレイヤー名です",
   "discord_chat_mod.linking.error.storage_load": "連携済みアカウントを読み込めませんでした: %s。ファイルは %s にコピーされ、次回の変更時に置き換えられます",

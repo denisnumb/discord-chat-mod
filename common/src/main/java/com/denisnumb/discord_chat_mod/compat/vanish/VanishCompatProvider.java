@@ -42,7 +42,7 @@ public final class VanishCompatProvider {
         } catch (LinkageError e) {
             disable(compat, e);
         } catch (RuntimeException e) {
-            LOGGER.debug("Vanish provider '{}' failed to check {}", compat.id(), player.getGameProfile().name(), e);
+            LOGGER.debug("Vanish provider '{}' failed to check {}", compat.id(), player.getGameProfile().getName(), e);
         }
         return false;
     }
@@ -117,7 +117,7 @@ public final class VanishCompatProvider {
             return server.getPlayerNames();
 
         return getVisiblePlayers(server).stream()
-                .map(player -> player.getGameProfile().name())
+                .map(player -> player.getGameProfile().getName())
                 .toArray(String[]::new);
     }
 
@@ -131,7 +131,7 @@ public final class VanishCompatProvider {
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (isVanished(player))
-                result.add(player.getGameProfile().name().toLowerCase(Locale.ROOT));
+                result.add(player.getGameProfile().getName().toLowerCase(Locale.ROOT));
         }
         return result;
     }

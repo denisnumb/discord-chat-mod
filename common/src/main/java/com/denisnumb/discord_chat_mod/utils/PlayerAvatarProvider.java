@@ -59,7 +59,7 @@ public final class PlayerAvatarProvider {
 
     private static Optional<String> getPlayerTextureHash(GameProfile profile) {
         try {
-            Collection<Property> textures = profile.properties().get("textures");
+            Collection<Property> textures = profile.getProperties().get("textures");
             if (textures.isEmpty())
                 return Optional.empty();
 

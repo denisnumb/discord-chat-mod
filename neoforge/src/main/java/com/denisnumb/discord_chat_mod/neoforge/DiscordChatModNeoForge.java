@@ -35,7 +35,7 @@ public final class DiscordChatModNeoForge {
         LocaleStorage.setLocaleLoader(localeLoader);
         modEventBus.addListener(localeLoader::loadLocalizationFromSetup);
         NeoForge.EVENT_BUS.register(this);
-        ConfigManager.load(FMLEnvironment.getDist() == Dist.CLIENT);
+        ConfigManager.load(FMLEnvironment.dist == Dist.CLIENT);
         DiscordChatApiImpl.install();
         UnicodeEmojis.preloadAsync();
         PlatformPacketDistributor.setHandler(new NeoForgePacketDistributor());

@@ -126,7 +126,7 @@ public final class ImageTransceiver {
     private static void sendImageToTargetPlayers(ImagePartPacketPayload payload, ServerPlayer fromPlayer) {
         SendTarget.Players target = (SendTarget.Players) payload.sendTarget();
         List<ServerPlayer> players = getServerPlayerList(fromPlayer).stream()
-                .filter(p -> target.nicknames().contains(p.getGameProfile().name()))
+                .filter(p -> target.nicknames().contains(p.getGameProfile().getName()))
                 .filter(p -> VanishCompatProvider.canSeePlayer(p, fromPlayer))
                 .toList();
 
@@ -141,7 +141,7 @@ public final class ImageTransceiver {
         PlayerTeam team = fromPlayer.level().getScoreboard().getPlayerTeam(target.teamName());
         Collection<String> teamNicknames = team.getPlayers();
         List<ServerPlayer> players = getServerPlayerList(fromPlayer).stream()
-                .filter(p -> teamNicknames.contains(p.getGameProfile().name()))
+                .filter(p -> teamNicknames.contains(p.getGameProfile().getName()))
                 .filter(p -> VanishCompatProvider.canSeePlayer(fromPlayer, p))
                 .toList();
 

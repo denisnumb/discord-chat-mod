@@ -13,7 +13,6 @@ public final class PermissionsCompatProvider {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String LUCKPERMS_API_CLASS = "net.luckperms.api.LuckPermsProvider";
-    private static final String FTB_RANKS_API_CLASS = "dev.ftb.mods.ftbranks.api.FTBRanksAPI";
 
     private static volatile IPermissionsCompat instance;
     private static volatile String resolvedFor;
@@ -38,14 +37,9 @@ public final class PermissionsCompatProvider {
             case "luckperms" -> isClassPresent(LUCKPERMS_API_CLASS)
                     ? new LuckPermsCompat()
                     : notInstalled(mode, "LuckPerms");
-            case "ftbranks" -> isClassPresent(FTB_RANKS_API_CLASS)
-                    ? new FtbRanksCompat()
-                    : notInstalled(mode, "FTB Ranks");
             default -> {
                 if (isClassPresent(LUCKPERMS_API_CLASS))
                     yield new LuckPermsCompat();
-                if (isClassPresent(FTB_RANKS_API_CLASS))
-                    yield new FtbRanksCompat();
                 yield IPermissionsCompat.NOOP;
             }
         };

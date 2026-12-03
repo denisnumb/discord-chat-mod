@@ -47,7 +47,7 @@ public final class DiscordLinkCommand {
                 .then(Commands.literal("unlink").executes(ctx -> unlink(ctx.getSource())))
                 .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
                 .then(Commands.literal("admin")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("unlink")
                                 .then(Commands.argument("player", StringArgumentType.word())
                                         .suggests(LINKED_PLAYER_SUGGESTIONS)
@@ -74,7 +74,7 @@ public final class DiscordLinkCommand {
             ));
         }
 
-        LinkCodeManager.PendingCode code = AccountLinkService.getOrCreateCode(player.getUUID(), player.getGameProfile().name());
+        LinkCodeManager.PendingCode code = AccountLinkService.getOrCreateCode(player.getUUID(), player.getGameProfile().getName());
         String discordCommand = "/link code:" + code.code();
         String guildName = LinkingDiscordUtils.getGuildNames();
         long minutesLeft = Math.max(1, (code.secondsLeft(System.currentTimeMillis()) + 59) / 60);

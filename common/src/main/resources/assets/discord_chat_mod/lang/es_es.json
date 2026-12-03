@@ -135,7 +135,7 @@
   "discord_chat_mod.linking.error.group_not_found": "El grupo \"%s\" de roleSyncMapping no existe (proveedor de permisos: %s)",
   "discord_chat_mod.linking.error.duplicate_mapping": "roleSyncMapping del servidor de Discord %3$s: la entrada \"%1$s\" = \"%2$s\" se ignora porque su rol o grupo ya está asignado (un rol por grupo)",
   "discord_chat_mod.linking.error.role_sync": "No se pudieron sincronizar los roles y grupos de %s: %s",
-  "discord_chat_mod.linking.error.no_permissions_provider": "roleSyncMapping está configurado, pero la sincronización de roles requiere LuckPerms o FTB Ranks (permissionsProvider)",
+  "discord_chat_mod.linking.error.no_permissions_provider": "roleSyncMapping está configurado, pero la sincronización de roles requiere LuckPerms (permissionsProvider)",
   "discord_chat_mod.linking.error.whitelist_command": "No se pudo ejecutar \"whitelist %s %s\": %s",
   "discord_chat_mod.linking.error.invalid_player_name": "No se puede cambiar la lista blanca para \"%s\": nombre de jugador no válido",
   "discord_chat_mod.linking.error.storage_load": "No se pudieron cargar las cuentas vinculadas: %s. El archivo se copió en %s y se reemplazará en el próximo cambio",

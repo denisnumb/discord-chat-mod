@@ -68,7 +68,7 @@ final class VanishmodCompat implements IVanishCompat {
 
     private static boolean isQueued(ServerPlayer player) {
         Set<?> queue = vanishingQueue;
-        if (queue == null || queue.isEmpty() || !queue.contains(player.getGameProfile().name()))
+        if (queue == null || queue.isEmpty() || !queue.contains(player.getGameProfile().getName()))
             return false;
 
         var server = player.level().getServer();

@@ -68,7 +68,7 @@ public final class MinecraftMessageFormatter {
         final MessageTypes.PlayerMessage.Params playerMessageParams = new MessageTypes.PlayerMessage.Params(ctx);
         final MessageTypes.TeamMessage.Params teamMessageParams = new MessageTypes.TeamMessage.Params(ctx);
 
-        return switch (chatType.identifier().getPath()) {
+        return switch (chatType.location().getPath()) {
             case CHAT_PATH ->
                     MinecraftChatStyleConfig.PLAYER_MESSAGE_TEMPLATE.get().applyParameters(playerMessageParams);
             case SAY_COMMAND_PATH ->

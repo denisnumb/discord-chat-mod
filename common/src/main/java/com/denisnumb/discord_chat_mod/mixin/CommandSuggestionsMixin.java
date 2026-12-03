@@ -97,7 +97,7 @@ public abstract class CommandSuggestionsMixin {
         if (image == null)
             return;
 
-        Identifier renderFrame = image.getRenderFrame();
+        ResourceLocation renderFrame = image.getRenderFrame();
         if (renderFrame == null)
             return;
 

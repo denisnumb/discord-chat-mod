@@ -62,12 +62,12 @@ public abstract class EditBoxMixin {
             method = "renderWidget",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/components/EditBox;applyFormat(Ljava/lang/String;I)Lnet/minecraft/util/FormattedCharSequence;",
+                    target = "Ljava/util/function/BiFunction;apply(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
                     ordinal = 0
             ),
             require = 0
     )
-    public FormattedCharSequence modifyBeforeCursorDrawString(FormattedCharSequence formattedCharSequence){
+    public Object modifyBeforeCursorDrawString(Object formattedCharSequence){
         if (!ClientConfig.ENABLE_MARKDOWN_PREVIEW.get()){
             return formattedCharSequence;
         }

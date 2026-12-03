@@ -9,7 +9,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Abstraction over permission/rank mods (LuckPerms, FTB Ranks).
+ * Abstraction over permission/rank mods.
  * <p>
  * Used for {@code {prefix}}/{@code {suffix}} template parameters and for Discord role synchronization.
  * Group methods must be safe to call from any thread.

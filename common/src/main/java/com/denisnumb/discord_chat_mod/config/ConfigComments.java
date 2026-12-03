@@ -77,19 +77,13 @@ public final class ConfigComments {
 
              Allowed values:\
 
-             "auto" — LuckPerms if it is installed, otherwise FTB Ranks if it is installed, otherwise disabled\
+             "auto" — LuckPerms if it is installed, otherwise disabled\
 
              "luckperms" — LuckPerms groups; prefix and suffix are taken from LuckPerms meta (& color codes and &#RRGGBB are supported)\
 
-             "ftbranks" — FTB Ranks: a "group" is a rank ID (only ranks players are added to, not ranks with conditions).\
-
-                          Prefix and suffix are the text before and after {name} in the ftbranks.name_format node, e.g. "&bVIP {name}".\
-
-                          Note: FTB Ranks already applies ftbranks.name_format to the {player} display name\
-
              "none" — disabled\
 
-             Without LuckPerms or FTB Ranks the {prefix}/{suffix} parameters are empty and role synchronization does not work.\
+             Without LuckPerms the {prefix}/{suffix} parameters are empty and role synchronization does not work.\
 
              Note: the vanilla {player} display name already contains the scoreboard team prefix/suffix\
             """;
@@ -266,7 +260,7 @@ public final class ConfigComments {
 
     public static final String ACCOUNT_LINKING_ROLE_SYNC_DIRECTION_COMMENT
             = """
-             Synchronization of Discord roles with player groups (LuckPerms groups or FTB Ranks ranks, see permissionsProvider).\
+             Synchronization of Discord roles with player groups (LuckPerms groups, see permissionsProvider).\
 
              Roles are mapped to groups in the [guilds.accountLinking.roleSyncMapping] section of each guild.\
 
@@ -348,7 +342,7 @@ public final class ConfigComments {
 
              and are synchronized only from Discord to Minecraft.\
 
-             Requires LuckPerms or FTB Ranks.\
+             Requires LuckPerms.\
             """;
 
     // =================================================================================================================
@@ -552,9 +546,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_DISCORD_MESSAGES_STYLE_COMMENT = String.format(
             """
             Style for displaying Discord messages in game chat\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.DiscordMessage.BASE_PARAMETERS),
@@ -564,9 +558,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_MESSAGE_STYLE_COMMENT = String.format(
             """
             Chat message from player\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.PlayerMessage.BASE_PARAMETERS),
@@ -576,9 +570,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_JOINED_STYLE_COMMENT = String.format(
             """
             Player joined the game\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.PlayerJoined.BASE_PARAMETERS),
@@ -588,9 +582,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_LEFT_STYLE_COMMENT = String.format(
             """
             Player left the game\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.PlayerLeft.BASE_PARAMETERS),
@@ -616,9 +610,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_ADVANCEMENT_TASK_STYLE_COMMENT = String.format(
             """
             Player has made the advancement\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.AdvancementTask.BASE_PARAMETERS),
@@ -628,9 +622,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_ADVANCEMENT_GOAL_STYLE_COMMENT = String.format(
             """
             Player has reached the goal\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.AdvancementGoal.BASE_PARAMETERS),
@@ -640,9 +634,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_PLAYER_ADVANCEMENT_CHALLENGE_STYLE_COMMENT = String.format(
             """
             Player has completed the challenge\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.AdvancementChallenge.BASE_PARAMETERS),
@@ -652,9 +646,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_TEAM_MESSAGE_SENT_STYLE_COMMENT = String.format(
             """
             Team message sent by the player\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.TeamMessage.BASE_PARAMETERS),
@@ -664,9 +658,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_TEAM_MESSAGE_RECEIVED_STYLE_COMMENT = String.format(
             """
             Team message received from any player\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.TeamMessage.BASE_PARAMETERS),
@@ -676,9 +670,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_TELL_MESSAGE_SENT_STYLE_COMMENT = String.format(
             """
             Private message sent by the player using /tell or /msg command\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.TellOutgoingMessage.BASE_PARAMETERS),
@@ -688,9 +682,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_TELL_MESSAGE_RECEIVED_STYLE_COMMENT = String.format(
             """
             Private message received from any player who used the /tell or /msg command\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.TellIncomingMessage.BASE_PARAMETERS),
@@ -700,9 +694,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_SAY_COMMAND_STYLE_COMMENT = String.format(
             """
             Chat message from player sent using /say command\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.PlayerMessage.BASE_PARAMETERS),
@@ -712,9 +706,9 @@ public final class ConfigComments {
     public static final String MINECRAFT_ME_COMMAND_STYLE_COMMENT = String.format(
             """
             Chat message from player sent using /me command\
-           
+
             Parameters: %s\
-           
+
             Default: "%s"\
            """,
             joinParameters(MessageTypes.PlayerMessage.BASE_PARAMETERS),
@@ -988,7 +982,7 @@ public final class ConfigComments {
     public static final String DISCORD_GUILD_FORWARDED_MESSAGE_STYLE_COMMENT = String.format(
             """
               Style of a message forwarded from another guild\
-             
+
               Parameters: %s\
              """,
             joinParameters(TemplateTypes.GuildForwardedMessage.BASE_PARAMETERS)
