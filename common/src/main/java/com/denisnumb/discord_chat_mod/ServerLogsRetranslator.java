@@ -1,6 +1,6 @@
 package com.denisnumb.discord_chat_mod;
 
-import com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry;
+import com.denisnumb.discord_chat_mod.discord.DiscordGuildRegistry;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordGuildContext;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
@@ -20,7 +20,9 @@ import java.util.concurrent.TimeUnit;
 
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.isDiscordConnected;
 
-public class ServerLogsRetranslator {
+public final class ServerLogsRetranslator {
+    private ServerLogsRetranslator() {}
+
     private static boolean DO_LOGGING = false;
 
     public static void init(String loggingLevel, String logPattern) {
@@ -60,7 +62,7 @@ public class ServerLogsRetranslator {
 
         if (isDiscordConnected()){
             String finalLogs = logs;
-            DiscordChannelRegistry.getAllContexts().stream()
+            DiscordGuildRegistry.getAllContexts().stream()
                     .map(DiscordGuildContext::getServerLogsChannel)
                     .filter(Objects::nonNull)
                     .forEach(logsChannel -> {

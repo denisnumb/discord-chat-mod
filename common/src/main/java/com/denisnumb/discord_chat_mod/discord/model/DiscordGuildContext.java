@@ -1,14 +1,17 @@
 package com.denisnumb.discord_chat_mod.discord.model;
 
 import com.denisnumb.discord_chat_mod.config.configs.DiscordGuildsConfig;
+import com.denisnumb.discord_chat_mod.discord.slash_commands.permissions.SlashCommandPermissions;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Webhook;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
-import static com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry.isChannelCategoryDisabled;
+import static com.denisnumb.discord_chat_mod.discord.DiscordGuildRegistry.isChannelCategoryDisabled;
 
 public class DiscordGuildContext {
     public final Guild guild;
@@ -16,25 +19,29 @@ public class DiscordGuildContext {
     public GuildMessageChannel serverLogsChannel;
     public final boolean enablePinnedStatusMessage;
     public boolean enableSlashCommands;
-    public final DiscordGuildsConfig.SlashCommandPermissionsConfig cmdPermissions;
+    public final Map<String, SlashCommandPermissions> cmdPermissions;
     public final boolean duplicateMessages;
+    public final DiscordGuildsConfig.AccountLinkingGuildConfig accountLinking;
 
     private final Map<ChannelCategory, @Nullable GuildMessageChannel> channels = new EnumMap<>(ChannelCategory.class);
-    private final Map<GuildMessageChannel, Webhook> webhooks = new HashMap<>();
-    public final Map<String, @Nullable GuildMessageChannel> CHANNEL_CACHE = new HashMap<>();
+    private final Map<GuildMessageChannel, Webhook> webhooks = new ConcurrentHashMap<>();
+    public final Map<String, @Nullable GuildMessageChannel> CHANNEL_CACHE = Collections.synchronizedMap(new HashMap<>());
+    private volatile Map<String, String> modChannelIds = Map.of();
 
     public DiscordGuildContext(
             Guild guild,
             boolean duplicateMessages,
             boolean enablePinnedStatusMessage,
             boolean enableSlashCommands,
-            DiscordGuildsConfig.SlashCommandPermissionsConfig cmdPermissions
+            Map<String, SlashCommandPermissions> cmdPermissions,
+            DiscordGuildsConfig.AccountLinkingGuildConfig accountLinking
     ) {
         this.guild = guild;
         this.duplicateMessages = duplicateMessages;
         this.enablePinnedStatusMessage = enablePinnedStatusMessage;
         this.enableSlashCommands = enableSlashCommands;
         this.cmdPermissions = cmdPermissions;
+        this.accountLinking = accountLinking;
     }
 
     public void setChannel(ChannelCategory category, @Nullable GuildMessageChannel channel) {
@@ -59,6 +66,11 @@ public class DiscordGuildContext {
         return guild;
     }
 
+    @Nullable
+    public Member getMember(String discordId) {
+        return guild.getMemberById(discordId);
+    }
+
     public GuildMessageChannel getDefaultChannel() {
         return defaultChannel;
     }
@@ -77,6 +89,14 @@ public class DiscordGuildContext {
     @Nullable
     public GuildMessageChannel getServerLogsChannel() {
         return serverLogsChannel;
+    }
+
+    public Map<String, String> getModChannelIds() {
+        return modChannelIds;
+    }
+
+    public void setModChannelIds(Map<String, String> modChannelIds) {
+        this.modChannelIds = Map.copyOf(modChannelIds);
     }
 
     public Optional<Webhook> getWebhook(GuildMessageChannel channel) {

@@ -1,9 +1,12 @@
 package com.denisnumb.discord_chat_mod.commands;
 
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageFormatter;
+import com.denisnumb.discord_chat_mod.discord.chat.model.DiscordMessageBody;
+import com.denisnumb.discord_chat_mod.discord.chat.model.DiscordMessageComponents;
 import com.denisnumb.discord_chat_mod.discord.data_providers.StickersProvider;
-import com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider;
-import com.denisnumb.discord_chat_mod.discord.chat_style.MessageType;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
+import com.denisnumb.discord_chat_mod.locale.DiscordLocaleProvider;
+import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -15,21 +18,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.net.URI;
-import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslate;
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.sendMessageToAllPlayersFromPlayer;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
-import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.mergeMaps;
-import static com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry.*;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.handleDiscord;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.sendMessageFromPlayer;
-import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.buildPlayerParameters;
-import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.getDiscordMessageComponents;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.MESSAGE;
+import static com.denisnumb.discord_chat_mod.chat.MinecraftMessageSender.sendMessageToAllPlayersFromPlayer;
+import static com.denisnumb.discord_chat_mod.discord.DiscordGuildRegistry.*;
+import static com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender.handleDiscord;
+import static com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender.sendMessageFromPlayer;
 
-public class SendStickerCommand {
+public final class SendStickerCommand {
+    private SendStickerCommand() {}
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 Commands.literal("send_sticker")
@@ -41,28 +40,24 @@ public class SendStickerCommand {
                                     StickersProvider.StickerData stickerData = StickersProvider.getNameToStickerDataMap().get(stickerName);
 
                                     if (stickerData == null)
-                                        throw new SimpleCommandExceptionType(Component.literal(String.format(getTranslate(UNKNOWN_STICKER), stickerName))).create();
+                                        throw new SimpleCommandExceptionType(MinecraftLocaleProvider.Command.SendSticker.Error.unknownSticker(stickerName)).create();
 
                                     if (context.getSource().getEntity() instanceof ServerPlayer player) {
-                                        String stickerMessageContent = String.format(getTranslate(STICKER), stickerData.originalName());
+                                        String stickerMessageContent = DiscordLocaleProvider.sticker(stickerData.originalName());
 
-                                        Component messageWithStickerComponent = Component.literal(stickerMessageContent)
-                                                .withStyle(style -> style.withItalic(true)
-                                                        .withClickEvent(new ClickEvent.OpenUrl(URI.create(stickerData.imageUrl()))));
+                                        Component messageWithStickerComponent = MinecraftLocaleProvider.sticker(stickerData.originalName())
+                                                .withStyle(style -> style
+                                                        .withItalic(true)
+                                                        .withClickEvent(new ClickEvent.OpenUrl(URI.create(stickerData.imageUrl())))
+                                        );
 
                                         sendMessageToAllPlayersFromPlayer(player, messageWithStickerComponent);
 
                                         handleDiscord(() -> {
-                                            Optional<DiscordChatStyleProvider.DiscordMessageComponents> chatComponentsOpt = getDiscordMessageComponents(
-                                                    MessageType.CHAT,
-                                                    mergeMaps(Map.of(MESSAGE, stickerMessageContent), buildPlayerParameters(player))
-                                            );
-                                            DiscordChatStyleProvider.DiscordMessageComponents webhookComponents
-                                                    = new DiscordChatStyleProvider.DiscordMessageComponents(Optional.of(stickerData.imageUrl()), Optional.empty());
-
-                                            chatComponentsOpt.ifPresent(discordMessageComponents ->
-                                                    sendMessageFromPlayer(ChannelCategory.PLAYER_CHAT, getAllContexts(), player, webhookComponents, discordMessageComponents, stickerData)
-                                            );
+                                            DiscordMessageBody webhookBody = new DiscordMessageBody(Optional.empty(), List.of());
+                                            DiscordMessageBody regularBody = DiscordMessageFormatter.formatPlayerChatMessage(player, stickerMessageContent).regular();
+                                            DiscordMessageComponents components = new DiscordMessageComponents(webhookBody, regularBody);
+                                            sendMessageFromPlayer(ChannelCategory.PLAYER_CHAT, getAllContexts(), player, components, stickerData);
                                         });
                                     }
                                     return 1;

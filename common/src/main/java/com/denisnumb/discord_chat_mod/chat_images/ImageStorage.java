@@ -1,11 +1,12 @@
 package com.denisnumb.discord_chat_mod.chat_images;
 
 import com.denisnumb.discord_chat_mod.DiscordChatMod;
-import com.denisnumb.discord_chat_mod.MinecraftUtils;
+import com.denisnumb.discord_chat_mod.config.configs.ClientConfig;
+import com.denisnumb.discord_chat_mod.utils.FormattedCharSequenceUtils;
+import com.denisnumb.discord_chat_mod.utils.JavaUtils;
 import com.denisnumb.discord_chat_mod.chat_images.model.*;
 import com.denisnumb.discord_chat_mod.chat_images.model.Image;
 import com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils;
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
 import com.denisnumb.discord_chat_mod.mixin.ChatComponentAccessor;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -34,7 +35,9 @@ import static com.denisnumb.discord_chat_mod.chat_images.utils.WebpUtils.*;
 import static com.denisnumb.discord_chat_mod.chat_images.utils.GifUtils.*;
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.LOGGER;
 
-public class ImageStorage {
+public final class ImageStorage {
+    private ImageStorage() {}
+
     public static final float MAX_WIDTH = 128.0f;
     public static final float MAX_HEIGHT = 72.0f;
     public static final String OPEN_IMAGE_COMMAND = "open_image ";
@@ -61,7 +64,7 @@ public class ImageStorage {
 
     private static int getMaxCacheSize(){
         if (MAX_CACHE_SIZE == null) {
-            MAX_CACHE_SIZE = ConfigProvider.getConfig().maxImageCacheSize();
+            MAX_CACHE_SIZE = ClientConfig.MAX_IMAGE_CACHE_SIZE.get();
         }
 
         return MAX_CACHE_SIZE;
@@ -111,8 +114,10 @@ public class ImageStorage {
         if (skipHandledUrls)
             HANDLED_URLS.add(url);
 
-        String mimeType = getMimeType(url);
+        if (isLocalResourceUrl(url))
+            return JavaUtils.waitForLocalResource(IMAGE_CACHE, url, 15000, 50);
 
+        String mimeType = getMimeType(url);
         if (isImageUrl(mimeType) || isGifPlatformUrl(url)) {
             try {
                 registerImageFromUrl(url, mimeType);
@@ -120,8 +125,6 @@ public class ImageStorage {
             } catch (Exception e) {
                 LOGGER.error("ImageLoadError", e);
             }
-        } else if (isLocalResourceUrl(url)) {
-            return waitForLocalResource(IMAGE_CACHE, url, 15000, 50);
         }
 
         return null;
@@ -132,13 +135,16 @@ public class ImageStorage {
     }
 
     private static void registerImageFromUrl(String imageUrl, String mimeType) throws Exception {
-        try (InputStream input = getInputStreamFromUrl(imageUrl)) {
-            registerByMimeType(imageUrl, mimeType, input.readAllBytes());
+        String sourceUrl = getGifPlatformSourceUrl(imageUrl);
+        try (InputStream input = getImageInputStreamFromUrl(sourceUrl)) {
+            byte[] bytes = input.readAllBytes();
+            String detectedMimeType = getMimeType(bytes);
+            registerByMimeType(imageUrl, detectedMimeType.isEmpty() ? mimeType : detectedMimeType, bytes);
         }
     }
 
     private static AbstractImage registerByMimeType(String imageUrl, String mimeType, byte[] bytes) throws Exception {
-        if (isGifPlatformUrl(imageUrl) || isGif(mimeType)) {
+        if (isGif(mimeType)) {
             return registerGif(imageUrl, bytes);
         } else if (isAnimatedWebp(bytes, mimeType)) {
             return registerAnimatedWebp(imageUrl, bytes);
@@ -217,7 +223,7 @@ public class ImageStorage {
 
                 if (i == 0) {
                     frameSize = new ImageSize(frame.getWidth(), frame.getHeight());
-                    frameDuration = 100;
+                    frameDuration = getFrameDuration(frameMetadata);
 
                     if (isSpoiler)
                         spoilerTextureLocation = buildSpoilerTexture(webpUrl, NativeImage.read(new ByteArrayInputStream(imageBytes)));
@@ -252,12 +258,6 @@ public class ImageStorage {
     }
 
     private static AbstractImage registerGif(String gifUrl, byte[] gifData) throws Exception {
-        String cacheKey = gifUrl;
-        if (isGiphyGifUrl(gifUrl))
-            gifUrl = getGiphyGifSourceUrl(gifUrl);
-        if (isTenorGifUrl(gifUrl))
-            gifUrl = getTenorGifSourceUrl(gifUrl);
-
         List<ResourceLocation> frames = new ArrayList<>();
         ImageSize frameSize = null;
         int frameDuration = -1;
@@ -329,7 +329,7 @@ public class ImageStorage {
 
             if (!frames.isEmpty()) {
                 AnimatedImage image = new AnimatedImage(
-                        cacheKey,
+                        gifUrl,
                         frames,
                         getImageScaledSize(frameSize.width(), frameSize.height()),
                         frameSize,
@@ -337,7 +337,7 @@ public class ImageStorage {
                         isSpoiler,
                         spoilerTextureLocation
                 );
-                IMAGE_CACHE.put(cacheKey, image);
+                IMAGE_CACHE.put(gifUrl, image);
                 return image;
             }
 
@@ -353,10 +353,10 @@ public class ImageStorage {
             String command = OPEN_IMAGE_COMMAND + image.url;
 
             accessor.getTrimmedMessages().removeIf(line ->
-                    MinecraftUtils.hasRunCommandClickEvent(line.content(), command)
+                    FormattedCharSequenceUtils.hasRunCommandClickEvent(line.content(), command)
             );
             accessor.getAllMessages().removeIf(msg ->
-                    MinecraftUtils.hasRunCommandClickEvent(msg.content().getVisualOrderText(), command)
+                    FormattedCharSequenceUtils.hasRunCommandClickEvent(msg.content().getVisualOrderText(), command)
             );
 
             TextureManager tm = Minecraft.getInstance().getTextureManager();

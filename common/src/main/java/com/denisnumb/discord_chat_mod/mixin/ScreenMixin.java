@@ -22,8 +22,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslateClient;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.SCREENSHOT;
+import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import static com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils.LOCAL_RESOURCE_PREFIX;
 
 @Mixin(Screen.class)
@@ -46,7 +45,7 @@ public abstract class ScreenMixin {
                             try {
                                 discord_minecraft_chat$openImageSendScreen(
                                         Files.readAllBytes(screenshotFile.toPath()),
-                                        getTranslateClient(SCREENSHOT)
+                                        MinecraftLocaleProvider.screenshot().getString()
                                 );
                             } catch (IOException ignored) {}
                         }

@@ -1,14 +1,14 @@
 package com.denisnumb.discord_chat_mod.mixin;
 
-import com.denisnumb.discord_chat_mod.ColorUtils;
+import com.denisnumb.discord_chat_mod.config.configs.ClientConfig;
+import com.denisnumb.discord_chat_mod.utils.ColorUtils;
 import com.denisnumb.discord_chat_mod.chat_images.model.AbstractImage;
-import com.denisnumb.discord_chat_mod.chat_images.model.AnimatedImage;
-import com.denisnumb.discord_chat_mod.chat_images.model.Image;
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
 import com.denisnumb.discord_chat_mod.discord.data_providers.ChannelMembersProvider;
 import com.denisnumb.discord_chat_mod.discord.data_providers.CustomEmojiProvider;
 import com.denisnumb.discord_chat_mod.discord.data_providers.StickersProvider;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordUserData;
+import com.denisnumb.discord_chat_mod.emoji.UnicodeEmojis;
+import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.denisnumb.discord_chat_mod.network.emoji.DiscordEmojisTransceiver;
 import com.denisnumb.discord_chat_mod.network.mentions.DiscordMentionsTransceiver;
 import com.denisnumb.discord_chat_mod.network.sticker.DiscordStickersTransceiver;
@@ -18,8 +18,6 @@ import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import com.vdurmont.emoji.Emoji;
-import com.vdurmont.emoji.EmojiManager;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.CommandSuggestions;
@@ -36,12 +34,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
-
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslate;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.COLORED_TEXT_EXAMPLE;
 
 @Mixin(CommandSuggestions.class)
 public abstract class CommandSuggestionsMixin {
@@ -83,7 +80,7 @@ public abstract class CommandSuggestionsMixin {
 
     @Unique
     private void discord_chat_mod$renderColors(GuiGraphics guiGraphics, Rect2i rect, Integer color){
-        String text = getTranslate(COLORED_TEXT_EXAMPLE);
+        String text = MinecraftLocaleProvider.coloredTextExample().getString();
         int boxHeight = font.lineHeight + 4;
         int boxWidth = font.width(text) + 4;
         int boxX = rect.getX() + rect.getWidth() + 2;
@@ -100,11 +97,8 @@ public abstract class CommandSuggestionsMixin {
         if (image == null)
             return;
 
-        ResourceLocation imageLocation = image instanceof AnimatedImage animatedImage
-                ? animatedImage.getCurrentFrame()
-                : ((Image) image).resourceLocation;
-
-        if (imageLocation == null)
+        ResourceLocation renderFrame = image.getRenderFrame();
+        if (renderFrame == null)
             return;
 
         int boxSize = 75;
@@ -114,7 +108,7 @@ public abstract class CommandSuggestionsMixin {
         guiGraphics.fill(boxX, boxY, boxX + boxSize, boxY + boxSize, fillColor);
 
         guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED, imageLocation,
+                RenderPipelines.GUI_TEXTURED, renderFrame,
                 boxX + 2, boxY + 2,
                 0, 0,
                 boxSize - 4, boxSize - 4,
@@ -143,7 +137,7 @@ public abstract class CommandSuggestionsMixin {
                 ci.cancel();
         }
 
-        if (!ConfigProvider.getConfig().isEmojifulCompatibilityEnabled()
+        if (!ClientConfig.EMOJIFUL_COMPATIBILITY.get()
                 && currentInput.substring(lastWordIndex).startsWith(":")){
             this.pendingSuggestions = EMOJIS_PROVIDER.getSuggestions(null, new SuggestionsBuilder(currentInput, lastWordIndex));
             showSuggestions(true);
@@ -177,19 +171,26 @@ public abstract class CommandSuggestionsMixin {
     private static final SuggestionProvider<String> EMOJIS_PROVIDER = (context, builder) -> {
         DiscordEmojisTransceiver.requestDiscordEmojis();
 
-        String partial = builder.getRemaining().toLowerCase().substring(1);
+        String partial = builder.getRemaining().toLowerCase(Locale.ROOT).substring(1);
+        StringRange range = StringRange.between(builder.getStart(), builder.getInput().length());
+        List<Suggestion> suggestions = new ArrayList<>();
 
-        Stream<String> customEmojis = CustomEmojiProvider.CLIENT_EMOJI_CACHE.keySet().stream()
-                .map(emojiName -> ":" + emojiName + ":")
-                .filter(emojiName -> emojiName.toLowerCase().contains(partial));
+        CustomEmojiProvider.CLIENT_EMOJI_CACHE.keySet().stream()
+                .filter(emojiName -> emojiName.toLowerCase(Locale.ROOT).contains(partial))
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .forEach(emojiName -> suggestions.add(new Suggestion(range, ":" + emojiName + ":")));
 
-        Stream<String> unicodeEmojis = EmojiManager.getAll().stream()
-                .filter(emoji -> emoji.getAliases().stream().anyMatch(alias -> alias.contains(partial)))
-                .map(Emoji::getUnicode);
+        if (partial.isEmpty()) {
+            for (String category : UnicodeEmojis.categories())
+                for (UnicodeEmojis.Entry emoji : UnicodeEmojis.category(category))
+                    suggestions.add(new Suggestion(range, emoji.emoji()));
+        } else {
+            boolean skinTones = partial.contains("tone") || partial.contains("skin");
+            for (UnicodeEmojis.Entry emoji : UnicodeEmojis.search(partial, false, skinTones))
+                suggestions.add(new Suggestion(range, emoji.emoji()));
+        }
 
-        Stream.concat(customEmojis, unicodeEmojis).forEach(builder::suggest);
-
-        return builder.buildFuture();
+        return CompletableFuture.completedFuture(new Suggestions(range, suggestions));
     };
 
     @Unique
