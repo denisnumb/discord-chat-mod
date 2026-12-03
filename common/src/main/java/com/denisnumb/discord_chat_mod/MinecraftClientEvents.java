@@ -1,12 +1,13 @@
 package com.denisnumb.discord_chat_mod;
 
 import com.denisnumb.discord_chat_mod.chat_images.ImageStorage;
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
+import com.denisnumb.discord_chat_mod.config.configs.ClientConfig;
+import com.denisnumb.discord_chat_mod.emoji.UnicodeEmojis;
+import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.denisnumb.discord_chat_mod.network.emoji.DiscordEmojisTransceiver;
 
 import com.denisnumb.discord_chat_mod.network.mentions.DiscordMentionsTransceiver;
 import com.denisnumb.discord_chat_mod.network.sticker.DiscordStickersTransceiver;
-import com.vdurmont.emoji.EmojiParser;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -15,10 +16,9 @@ import net.minecraft.network.chat.MutableComponent;
 
 import java.io.File;
 
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslateClient;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
+public final class MinecraftClientEvents {
+    private MinecraftClientEvents() {}
 
-public class MinecraftClientEvents {
     public static Component handleScreenshot(File screenshotFile){
         Component screenshotName = Component.literal(screenshotFile.getName())
                 .withStyle(ChatFormatting.UNDERLINE)
@@ -26,23 +26,23 @@ public class MinecraftClientEvents {
                         style.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, screenshotFile.getAbsolutePath()))
                 );
 
-        Component clickToSendComponent = Component.literal(" " + getTranslateClient(CLICK_TO_SEND_SCREENSHOT)).withStyle(style ->
-                style.withColor(ChatFormatting.GREEN.getColor())
+        Component clickToSendComponent = Component.literal(" ").append(MinecraftLocaleProvider.Command.SendScreenshot.clickToSend())
+                .withStyle(style -> style
+                        .withColor(ChatFormatting.GREEN.getColor())
                         .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, ImageStorage.SEND_SCREENSHOT_COMMAND + screenshotFile.getAbsolutePath()))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(getTranslateClient(CLICK_TO_SEND_SCREENSHOT_HINT))))
-        );
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, MinecraftLocaleProvider.Command.SendScreenshot.clickToSendHint()))
+                );
 
-        return Component.literal(getTranslateClient("screenshot.success").replace("%s", ""))
-                .append(screenshotName)
-                .append(clickToSendComponent);
+        return Component.translatable("screenshot.success", screenshotName).append(clickToSendComponent);
     }
 
     public static Component handleChatMessage(Component message){
-        if (ConfigProvider.getConfig().isEmojifulCompatibilityEnabled()){
-            if (!EmojiParser.extractEmojis(message.getString()).isEmpty()){
+        if (ClientConfig.EMOJIFUL_COMPATIBILITY.get()){
+            String text = message.getString();
+            if (!UnicodeEmojis.replaceWithNames(text).equals(text)){
                 MutableComponent withReplacedEmojis = Component.empty();
                 for (Component comp : message.toFlatList())
-                    withReplacedEmojis.append(Component.literal(EmojiParser.parseToAliases(comp.getString())).withStyle(comp.getStyle()));
+                    withReplacedEmojis.append(Component.literal(UnicodeEmojis.replaceWithNames(comp.getString())).withStyle(comp.getStyle()));
 
                 return withReplacedEmojis;
             }

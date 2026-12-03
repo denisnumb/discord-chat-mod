@@ -1,11 +1,13 @@
 package com.denisnumb.discord_chat_mod.neoforge;
 
 import com.denisnumb.discord_chat_mod.DiscordChatMod;
-import com.denisnumb.discord_chat_mod.LocaleProvider;
+import com.denisnumb.discord_chat_mod.api_impl.DiscordChatApiImpl;
+import com.denisnumb.discord_chat_mod.config.configs.CommonConfig;
+import com.denisnumb.discord_chat_mod.locale.LocaleStorage;
 import com.denisnumb.discord_chat_mod.MinecraftEvents;
 import com.denisnumb.discord_chat_mod.config.ConfigManager;
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
-import com.denisnumb.discord_chat_mod.config.ConfigProviderImpl;
+import com.denisnumb.discord_chat_mod.emoji.UnicodeEmojis;
+import com.denisnumb.discord_chat_mod.neoforge.compat.vanish.NeoForgeVanishCompat;
 import com.denisnumb.discord_chat_mod.neoforge.network.NeoForgePacketDistributor;
 import com.denisnumb.discord_chat_mod.network.PlatformPacketDistributor;
 import net.neoforged.api.distmarker.Dist;
@@ -23,20 +25,21 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforgespi.language.IModInfo;
 
-import static com.denisnumb.discord_chat_mod.DiscordChatMod.*;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.*;
+import static com.denisnumb.discord_chat_mod.locale.LocaleStorage.*;
 
 
 @Mod(DiscordChatMod.MOD_ID)
 public final class DiscordChatModNeoForge {
     public DiscordChatModNeoForge(IEventBus modEventBus, ModContainer modContainer) {
         NeoForgeLocaleLoader localeLoader = new NeoForgeLocaleLoader();
-        LocaleProvider.setLocaleLoader(localeLoader);
+        LocaleStorage.setLocaleLoader(localeLoader);
         modEventBus.addListener(localeLoader::loadLocalizationFromSetup);
         NeoForge.EVENT_BUS.register(this);
         ConfigManager.load(FMLEnvironment.dist == Dist.CLIENT);
-        ConfigProvider.setConfigProvider(new ConfigProviderImpl());
+        DiscordChatApiImpl.install();
+        UnicodeEmojis.preloadAsync();
         PlatformPacketDistributor.setHandler(new NeoForgePacketDistributor());
+        NeoForgeVanishCompat.init();
     }
 
     public static class NeoForgeLocaleLoader implements LocaleLoader{
@@ -46,7 +49,7 @@ public final class DiscordChatModNeoForge {
 
         public void loadLocalization() {
             ModList modList = ModList.get();
-            String configLocale = ConfigProvider.getConfig().modLocale();
+            String configLocale = CommonConfig.MOD_LOCALE.get();
 
             for (IModInfo modInfo : modList.getMods()){
                 String namespace = modInfo.getNamespace();
@@ -56,12 +59,7 @@ public final class DiscordChatModNeoForge {
                     continue;
                 }
 
-                String localePath = String.format("/assets/%s/lang/%s.json", namespace, configLocale);
-                try {
-                    loadLocaleFromPath(modList.getModFileById(namespace).getFile().findResource(localePath));
-                } catch (Exception e) {
-                    LOGGER.warn("Failed to load localization {}", localePath);
-                }
+                loadLocaleFromResource(String.format("/assets/%s/lang/%s.json", namespace, configLocale));
             }
         }
     }

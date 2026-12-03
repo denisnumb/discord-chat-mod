@@ -1,10 +1,11 @@
 package com.denisnumb.discord_chat_mod.commands.vanilla;
 
 import com.denisnumb.discord_chat_mod.MinecraftEvents;
-import com.denisnumb.discord_chat_mod.MinecraftUtils;
-import com.denisnumb.discord_chat_mod.chat_style.CustomChatTypeRegistry;
-import com.denisnumb.discord_chat_mod.chat_style.MinecraftChatStyleProvider;
+import com.denisnumb.discord_chat_mod.chat.CommonMessageFormatter;
+import com.denisnumb.discord_chat_mod.chat.model.MinecraftMessageContext;
+import com.denisnumb.discord_chat_mod.chat.CustomChatTypeRegistry;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
+import com.denisnumb.discord_chat_mod.chat.placeholder.ChatPlaceholderValues;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -20,10 +21,12 @@ import net.minecraft.world.scores.PlayerTeam;
 import java.util.List;
 import java.util.Optional;
 
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.processChatMessage;
-import static com.denisnumb.discord_chat_mod.chat_style.CustomChatTypeRegistry.buildBound;
+import static com.denisnumb.discord_chat_mod.chat.CommonMessageFormatter.formatMessage;
+import static com.denisnumb.discord_chat_mod.chat.CustomChatTypeRegistry.buildBound;
 
-public class TeamMsgCommand {
+public final class TeamMsgCommand {
+    private TeamMsgCommand() {}
+
     private static final Style SUGGEST_STYLE;
     private static final SimpleCommandExceptionType ERROR_NOT_ON_TEAM;
 
@@ -47,13 +50,13 @@ public class TeamMsgCommand {
     }
 
     private static void sendMessage(CommandSourceStack commandSourceStack, Entity entity, PlayerTeam playerTeam, List<ServerPlayer> list, PlayerChatMessage playerChatMessage) {
-        MinecraftUtils.ProcessChatMessageResult chatMessage
-                = processChatMessage(playerChatMessage.decoratedContent().getString(), ChannelCategory.PLAYER_CHAT);
+        CommonMessageFormatter.FormattedMessage chatMessage
+                = formatMessage(playerChatMessage.decoratedContent().getString(), ChannelCategory.PLAYER_CHAT, ChatPlaceholderValues.capture(entity));
 
         PlayerChatMessage playerChatMessageStyled = playerChatMessage.withUnsignedContent(chatMessage.forMinecraft());
-        MinecraftEvents.handleChatMessage(
+        MinecraftEvents.handleBoundChatMessage(
                 CustomChatTypeRegistry.TEAM_MSG_COMMAND_INCOMING,
-                new MinecraftChatStyleProvider.ChatMessageComponents(
+                new MinecraftMessageContext(
                         commandSourceStack.getDisplayName(),
                         playerChatMessageStyled.decoratedContent(),
                         playerTeam.getFormattedDisplayName().withStyle(SUGGEST_STYLE),
@@ -73,9 +76,9 @@ public class TeamMsgCommand {
             PlayerChatMessage playerChatMessage,
             Component styledIncomingContent
     ) {
-        Optional<Component> styledOutgoungContentOptional = MinecraftEvents.handleChatMessage(
+        Optional<Component> styledOutgoungContentOptional = MinecraftEvents.handleBoundChatMessage(
                 CustomChatTypeRegistry.TEAM_MSG_COMMAND_OUTGOING,
-                new MinecraftChatStyleProvider.ChatMessageComponents(
+                new MinecraftMessageContext(
                         commandSourceStack.getDisplayName(),
                         playerChatMessage.decoratedContent(),
                         playerTeam.getFormattedDisplayName().withStyle(SUGGEST_STYLE),

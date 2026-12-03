@@ -1,11 +1,13 @@
 package com.denisnumb.discord_chat_mod.discord.slash_commands;
 
-import com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry;
+import com.denisnumb.discord_chat_mod.compat.vanish.VanishCompatProvider;
+import com.denisnumb.discord_chat_mod.discord.DiscordGuildRegistry;
 import com.denisnumb.discord_chat_mod.discord.ServerStatusController;
-import com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider;
-import com.denisnumb.discord_chat_mod.discord.chat_style.MessageType;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageFormatter;
+import com.denisnumb.discord_chat_mod.discord.chat.model.DiscordMessageBody;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordGuildContext;
 import com.denisnumb.discord_chat_mod.discord.slash_commands.permissions.SlashCommandPermissions;
+import com.denisnumb.discord_chat_mod.locale.DiscordLocaleProvider;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -25,18 +27,15 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
-import static com.denisnumb.discord_chat_mod.ColorUtils.Color.DISCORD_GREEN_COLOR;
-import static com.denisnumb.discord_chat_mod.ColorUtils.Color.DISCORD_RED_COLOR;
+import static com.denisnumb.discord_chat_mod.discord.slash_commands.DiscordSlashCommands.*;
+import static com.denisnumb.discord_chat_mod.utils.ColorUtils.Color.DISCORD_GREEN_COLOR;
+import static com.denisnumb.discord_chat_mod.utils.ColorUtils.Color.DISCORD_RED_COLOR;
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.LOGGER;
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.server;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslate;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.SLASH_COMMANDS_CMD_EXECUTE_ERROR;
-import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.getDiscordMessageComponents;
 import static com.denisnumb.discord_chat_mod.discord.slash_commands.permissions.SlashCommandPermissionUtils.getMemberPermissions;
 import static com.denisnumb.discord_chat_mod.discord.slash_commands.permissions.SlashCommandPermissionUtils.hasCommandPermission;
 
-public class SlashCommandListener extends ListenerAdapter {
+public final class SlashCommandListener extends ListenerAdapter {
     @Override
     public void onCommandAutoCompleteInteraction(@NotNull CommandAutoCompleteInteractionEvent event) {
         if (!event.getName().equals("cmd"))
@@ -48,7 +47,7 @@ public class SlashCommandListener extends ListenerAdapter {
         if (guild == null)
             return;
 
-        DiscordGuildContext ctx = DiscordChannelRegistry.getContext(guild.getId());
+        DiscordGuildContext ctx = DiscordGuildRegistry.getContext(guild.getId());
         String input = event.getFocusedOption().getValue();
         String commandName = input.strip()
                 .split(" ")[0]
@@ -73,14 +72,17 @@ public class SlashCommandListener extends ListenerAdapter {
 
     @Override
     public void onSlashCommandInteraction(@NotNull SlashCommandInteractionEvent event) {
+        if (!DiscordSlashCommands.COMMAND_NAMES.contains(event.getName()))
+            return;
+
         Guild guild = event.getGuild();
 
         if (guild != null){
-            DiscordGuildContext ctx = DiscordChannelRegistry.getContext(guild.getId());
+            DiscordGuildContext ctx = DiscordGuildRegistry.getContext(guild.getId());
             if (ctx == null || !ctx.enableSlashCommands){
                 event.replyEmbeds(new EmbedBuilder()
                                 .setColor(DISCORD_RED_COLOR)
-                                .setDescription(getTranslate(SLASH_COMMANDS_ARE_DISABLED))
+                                .setDescription(DiscordLocaleProvider.Discord.SlashCommands.commandsAreDisabled())
                                 .build())
                         .setEphemeral(true)
                         .queue();
@@ -88,35 +90,35 @@ public class SlashCommandListener extends ListenerAdapter {
             }
 
             switch (event.getName()) {
-                case "list" -> handleList(event);
-                case "uptime" -> handleUptime(event);
-                case "tps" -> handleTps(event);
-                case "allowed_commands" -> handleAllowedCommands(event);
-                case "cmd" -> handleCmd(event);
+                case LIST -> handleList(event);
+                case UPTIME -> handleUptime(event);
+                case TPS -> handleTps(event);
+                case ALLOWED_COMMANDS -> handleAllowedCommands(event);
+                case CMD -> handleCmd(event);
             }
         }
     }
     private void replyWithDiscordMessageComponents(
             SlashCommandInteractionEvent event,
-            DiscordChatStyleProvider.DiscordMessageComponents components
+            DiscordMessageBody components
     ){
-        if (components.hasContentAndEmbed())
-            event.reply(components.getContent()).addEmbeds(components.getEmbed()).setEphemeral(true).queue();
-        else if (components.hasNoEmbed())
+        if (components.hasContentAndEmbeds())
+            event.reply(components.getContent()).addEmbeds(components.embeds()).setEphemeral(true).queue();
+        else if (components.hasOnlyContent())
             event.reply(components.getContent()).setEphemeral(true).queue();
         else
-            event.replyEmbeds(components.getEmbed()).setEphemeral(true).queue();
+            event.replyEmbeds(components.embeds()).setEphemeral(true).queue();
     }
 
     private void replyServerIsUnavailable(SlashCommandInteractionEvent event){
-        replyWithDiscordMessageComponents(event, getDiscordMessageComponents(MessageType.PINNED_STATUS_UNAVAILABLE, Map.of()).orElseThrow());
+        replyWithDiscordMessageComponents(event, DiscordMessageFormatter.formatPinnedStatusUnavailableMessage());
     }
 
     private void handleList(SlashCommandInteractionEvent event) {
         if (server == null)
             replyServerIsUnavailable(event);
         else
-            replyWithDiscordMessageComponents(event, ServerStatusController.createServerStatusMessageComponents());
+            replyWithDiscordMessageComponents(event, ServerStatusController.createServerStatusMessageBody());
     }
 
     private void handleUptime(SlashCommandInteractionEvent event) {
@@ -128,7 +130,7 @@ public class SlashCommandListener extends ListenerAdapter {
         long uptimeMs = ManagementFactory.getRuntimeMXBean().getUptime();
         String formatted = formatDuration(uptimeMs);
 
-        event.reply(String.format(getTranslate(SLASH_COMMANDS_UPTIME_SUCCESS), formatted))
+        event.reply(DiscordLocaleProvider.Discord.SlashCommands.Uptime.success(formatted))
                 .setEphemeral(true)
                 .queue();
     }
@@ -170,12 +172,12 @@ public class SlashCommandListener extends ListenerAdapter {
         if (allowAll && !denyAll) {
             String denied = perms.deny().isEmpty()
                     ? ""
-                    : getTranslate(SLASH_COMMANDS_ALLOWED_COMMANDS_EXCEPT) + formatCommands(perms.deny());
-            result = getTranslate(SLASH_COMMANDS_ALLOWED_COMMANDS_ALL_ALLOWED) + denied;
+                    : DiscordLocaleProvider.Discord.SlashCommands.AllowedCommands.except() + formatCommands(perms.deny());
+            result = DiscordLocaleProvider.Discord.SlashCommands.AllowedCommands.allAllowed() + denied;
         } else if (!perms.allow().isEmpty()) {
-            result = getTranslate(SLASH_COMMANDS_ALLOWED_COMMANDS_ALLOWED_LIST) + formatCommands(perms.allow());
+            result = DiscordLocaleProvider.Discord.SlashCommands.AllowedCommands.allowedList() + formatCommands(perms.allow());
         } else {
-            result = getTranslate(SLASH_COMMANDS_ALLOWED_COMMANDS_ALL_DENIED);
+            result = DiscordLocaleProvider.Discord.SlashCommands.AllowedCommands.allDenied();
             color = DISCORD_RED_COLOR;
         }
 
@@ -197,13 +199,13 @@ public class SlashCommandListener extends ListenerAdapter {
             return;
         }
 
-        String command = event.getOption("command").getAsString();
+        String command = event.getOption(OPTION_COMMAND).getAsString();
         String commandName = command.split(" ")[0].replace("/", "");
 
         if (!hasCommandPermission(event.getMember(), commandName)) {
             event.replyEmbeds(new EmbedBuilder()
                             .setColor(DISCORD_RED_COLOR)
-                            .setDescription(getTranslate(SLASH_COMMANDS_CMD_MISSING_PERMISSION))
+                            .setDescription(DiscordLocaleProvider.Discord.SlashCommands.Cmd.Error.missingPermission())
                             .build()
                     )
                     .setEphemeral(true)
@@ -219,7 +221,7 @@ public class SlashCommandListener extends ListenerAdapter {
                 srv.getCommands().performPrefixedCommand(CommandOutputCapture.createSourceStack(srv, capture), command);
                 String output = capture.getOutput();
 
-                String response = String.format(getTranslate(SLASH_COMMANDS_CMD_SUCCESS), command);
+                String response = DiscordLocaleProvider.Discord.SlashCommands.Cmd.success(command);
                 if (!output.isEmpty()) {
                     if (output.length() > 1800) {
                         output = output.substring(0, 1800) + "\n. . .";
@@ -236,7 +238,7 @@ public class SlashCommandListener extends ListenerAdapter {
                 LOGGER.error("Error executing Discord /cmd: {}", command, e);
                 event.getHook().editOriginalEmbeds(new EmbedBuilder()
                                 .setColor(DISCORD_RED_COLOR)
-                                .setDescription(String.format(getTranslate(SLASH_COMMANDS_CMD_EXECUTE_ERROR), e.getMessage()))
+                                .setDescription(DiscordLocaleProvider.Discord.SlashCommands.Cmd.Error.executeError(e.getMessage()))
                                 .build())
                         .queue();
             }
@@ -275,7 +277,9 @@ public class SlashCommandListener extends ListenerAdapter {
                 Suggestions suggestions = dispatcher.getCompletionSuggestions(parsed)
                         .get(100, TimeUnit.MILLISECONDS);
 
+                Set<String> vanishedNames = VanishCompatProvider.getVanishedPlayerNames(srv);
                 List<String> result = suggestions.getList().stream()
+                        .filter(s -> vanishedNames.isEmpty() || !vanishedNames.contains(s.getText().toLowerCase(Locale.ROOT)))
                         .map(s -> {
                             int start = s.getRange().getStart();
                             String prefix = rawInput.substring(0, start);

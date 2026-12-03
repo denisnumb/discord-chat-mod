@@ -1,11 +1,14 @@
 package com.denisnumb.discord_chat_mod.commands;
 
-import com.denisnumb.discord_chat_mod.MinecraftUtils;
+import com.denisnumb.discord_chat_mod.chat.MinecraftMessageSender;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageFormatter;
+import com.denisnumb.discord_chat_mod.discord.chat.model.DiscordMessageComponents;
+import com.denisnumb.discord_chat_mod.utils.ComponentUtils;
 import com.denisnumb.discord_chat_mod.discord.data_providers.ChannelMembersProvider;
-import com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils;
-import com.denisnumb.discord_chat_mod.discord.chat_style.MessageType;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordUserData;
+import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.StringRange;
@@ -20,21 +23,15 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslate;
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.isDiscordConnected;
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.sendMessageToAllPlayersFromPlayer;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.SERVER_IS_NOT_CONNECTED_TO_DISCORD;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.UNKNOWN_MENTION;
-import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.mergeMaps;
-import static com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry.*;
-import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.*;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.MESSAGE;
+import static com.denisnumb.discord_chat_mod.discord.DiscordGuildRegistry.*;
 
-public class MentionCommand {
+public final class MentionCommand {
+    private MentionCommand() {}
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 Commands.literal("mention")
@@ -45,9 +42,7 @@ public class MentionCommand {
                                     List<DiscordUserData> memberData = ChannelMembersProvider.getMemberData(ChannelCategory.PLAYER_CHAT);
 
                                     if (!isDiscordConnected()) {
-                                        throw new SimpleCommandExceptionType(Component.literal(
-                                                getTranslate(SERVER_IS_NOT_CONNECTED_TO_DISCORD)
-                                        )).create();
+                                        throw new SimpleCommandExceptionType(MinecraftLocaleProvider.Server.discordNotConnected()).create();
                                     }
 
                                     Optional<DiscordUserData> optionalMemberData = memberData.stream()
@@ -55,28 +50,24 @@ public class MentionCommand {
                                             .findFirst();
 
                                     if (optionalMemberData.isEmpty()) {
-                                        throw new SimpleCommandExceptionType(Component.literal(String.format(
-                                                getTranslate(UNKNOWN_MENTION), name
-                                        ))).create();
+                                        throw new SimpleCommandExceptionType(
+                                                MinecraftLocaleProvider.Command.Mention.Error.unknownMention(name)
+                                        ).create();
                                     }
 
                                     if (context.getSource().getEntity() instanceof ServerPlayer player) {
                                         DiscordUserData member = optionalMemberData.get();
 
-                                        Component mentionComponent = MinecraftUtils.buildGradientComponent(member.prettyMention, member.colors)
+                                        Component mentionComponent = ComponentUtils.buildGradientComponent(member.prettyMention, member.colors)
                                                 .withStyle(style -> style
                                                         .withInsertion(member.prettyMention)
                                                         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(member.discordName)))
                                                 );
 
-                                        sendMessageToAllPlayersFromPlayer(player, mentionComponent);
+                                        MinecraftMessageSender.sendMessageToAllPlayersFromPlayer(player, mentionComponent);
 
-                                        Map<String, String> parameters = mergeMaps(Map.of(MESSAGE, member.mentionString), buildPlayerParameters(player));
-                                        Optional<DiscordMessageComponents> chatComponentsOpt = getDiscordMessageComponents(MessageType.CHAT, parameters);
-                                        Optional<DiscordMessageComponents> webhookComponentsOpt = getDiscordMessageComponents(MessageType.CHAT_WEBHOOK, parameters);
-
-                                        if (chatComponentsOpt.isPresent() && webhookComponentsOpt.isPresent())
-                                            DiscordMessageUtils.sendMessageFromPlayer(ChannelCategory.PLAYER_CHAT, getAllContexts(), player, webhookComponentsOpt.get(), chatComponentsOpt.get());
+                                        DiscordMessageComponents components = DiscordMessageFormatter.formatPlayerChatMessage(player, member.mentionString);
+                                        DiscordMessageSender.sendMessageFromPlayer(ChannelCategory.PLAYER_CHAT, getAllContexts(), player, components);
                                     }
                                     return 1;
                                 })

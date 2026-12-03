@@ -1,11 +1,12 @@
 package com.denisnumb.discord_chat_mod.mixin.chat_style;
 
 import com.denisnumb.discord_chat_mod.MinecraftEvents;
-import com.denisnumb.discord_chat_mod.MinecraftUtils;
-import com.denisnumb.discord_chat_mod.chat_style.CustomChatTypeRegistry;
-import com.denisnumb.discord_chat_mod.chat_style.MinecraftChatStyleProvider;
-import com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider;
-import com.denisnumb.discord_chat_mod.discord.chat_style.MessageType;
+import com.denisnumb.discord_chat_mod.chat.CommonMessageFormatter;
+import com.denisnumb.discord_chat_mod.chat.placeholder.ChatPlaceholderValues;
+import com.denisnumb.discord_chat_mod.chat.model.MinecraftMessageContext;
+import com.denisnumb.discord_chat_mod.compat.vanish.VanishCompatProvider;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageFormatter;
+import com.denisnumb.discord_chat_mod.chat.CustomChatTypeRegistry;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.network.chat.ChatType;
@@ -20,18 +21,11 @@ import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
-import java.util.Map;
-import java.util.Optional;
-
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.processChatMessage;
-import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.mergeMaps;
-import static com.denisnumb.discord_chat_mod.chat_style.CustomChatTypeRegistry.buildBound;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.MESSAGE;
-import static com.denisnumb.discord_chat_mod.discord.DiscordChannelRegistry.getAllContexts;
-import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.buildPlayerParameters;
-import static com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider.getDiscordMessageComponents;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.handleDiscord;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.sendMessageFromPlayer;
+import static com.denisnumb.discord_chat_mod.chat.CommonMessageFormatter.formatMessage;
+import static com.denisnumb.discord_chat_mod.chat.CustomChatTypeRegistry.buildBound;
+import static com.denisnumb.discord_chat_mod.discord.DiscordGuildRegistry.getAllContexts;
+import static com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender.handleDiscord;
+import static com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender.sendMessageFromPlayer;
 
 @Mixin(PlayerList.class)
 public class PlayerListMixin {
@@ -64,23 +58,24 @@ public class PlayerListMixin {
         Component playerComponent = player.getDisplayName();
         Component originalContent = originalMessage.decoratedContent();
 
-        MinecraftUtils.ProcessChatMessageResult chatMessage = processChatMessage(originalContent.getString(), ChannelCategory.PLAYER_CHAT);
+        ChatPlaceholderValues placeholderValues = ChatPlaceholderValues.capture(player);
+        CommonMessageFormatter.FormattedMessage chatMessage = formatMessage(originalContent.getString(), ChannelCategory.PLAYER_CHAT, placeholderValues);
 
-        handleDiscord(() -> {
-            Map<String, String> parameters = mergeMaps(Map.of(MESSAGE, chatMessage.forDiscord()), buildPlayerParameters(player));
-            Optional<DiscordChatStyleProvider.DiscordMessageComponents> chatComponentsOpt = getDiscordMessageComponents(MessageType.CHAT, parameters);
-            Optional<DiscordChatStyleProvider.DiscordMessageComponents> webhookComponentsOpt = getDiscordMessageComponents(MessageType.CHAT_WEBHOOK, parameters);
-
-            if (chatComponentsOpt.isPresent() && webhookComponentsOpt.isPresent())
-                sendMessageFromPlayer(ChannelCategory.PLAYER_CHAT, getAllContexts(), player, webhookComponentsOpt.get(), chatComponentsOpt.get());
-        });
+        if (!VanishCompatProvider.isVanished(player)) {
+            handleDiscord(() -> sendMessageFromPlayer(
+                    ChannelCategory.PLAYER_CHAT,
+                    getAllContexts(),
+                    player,
+                    DiscordMessageFormatter.formatPlayerChatMessage(player, chatMessage.forDiscord(), placeholderValues)
+            ));
+        }
 
         Component withMarkdown = chatMessage.forMinecraft();
         args.set(0, originalMessage.withUnsignedContent(withMarkdown));
 
-        MinecraftEvents.handleChatMessage(
+        MinecraftEvents.handleBoundChatMessage(
                 CustomChatTypeRegistry.CHAT,
-                new MinecraftChatStyleProvider.ChatMessageComponents(playerComponent, withMarkdown, null, player)
+                new MinecraftMessageContext(playerComponent, withMarkdown, null, player)
         ).ifPresent(styledContent -> {
             ChatType.Bound styledBound = buildBound(CustomChatTypeRegistry.CHAT, player.level().registryAccess(), playerComponent, withMarkdown);
             args.set(0, originalMessage.withUnsignedContent(styledContent));

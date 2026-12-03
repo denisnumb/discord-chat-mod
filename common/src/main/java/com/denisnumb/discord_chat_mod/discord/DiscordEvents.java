@@ -1,16 +1,24 @@
 package com.denisnumb.discord_chat_mod.discord;
 
-import com.denisnumb.discord_chat_mod.ColorUtils;
-import com.denisnumb.discord_chat_mod.EmojiUtils;
-import com.denisnumb.discord_chat_mod.MinecraftUtils;
-import com.denisnumb.discord_chat_mod.config.ConfigProvider;
-import com.denisnumb.discord_chat_mod.discord.chat_style.DiscordChatStyleProvider;
+import com.denisnumb.discord_chat_mod.chat.MinecraftMessageSender;
+import com.denisnumb.discord_chat_mod.chat.template.MessageTypes;
+import com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils;
+import com.denisnumb.discord_chat_mod.config.configs.DiscordChatStyleConfig;
+import com.denisnumb.discord_chat_mod.config.configs.LogsConfig;
+import com.denisnumb.discord_chat_mod.config.configs.MinecraftChatStyleConfig;
+import com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageFormatter;
+import com.denisnumb.discord_chat_mod.discord.chat.model.DiscordMessageComponents;
+import com.denisnumb.discord_chat_mod.discord.chat.template.TemplateTypes;
+import com.denisnumb.discord_chat_mod.discord.data_providers.StickersProvider;
+import com.denisnumb.discord_chat_mod.utils.ComponentUtils;
+import com.denisnumb.discord_chat_mod.utils.NameComponentUtils;
+import com.denisnumb.discord_chat_mod.emoji.EmojiUtils;
 import com.denisnumb.discord_chat_mod.discord.data_providers.ChannelMembersProvider;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordGuildContext;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordMentionData;
 import com.denisnumb.discord_chat_mod.discord.utils.DiscordMentionsUtils;
 import com.denisnumb.discord_chat_mod.discord.utils.EmbedToComponentConverter;
-import com.denisnumb.discord_chat_mod.discord.utils.WebhookUtils;
+import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownParser;
 import com.denisnumb.discord_chat_mod.markdown.MarkdownToComponentConverter;
 import net.dv8tion.jda.api.entities.*;
@@ -27,21 +35,12 @@ import java.util.*;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import static com.denisnumb.discord_chat_mod.ColorUtils.Color.CHAT_LINK_COLOR;
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.jda;
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.server;
-import static com.denisnumb.discord_chat_mod.LocaleProvider.getTranslate;
-import static com.denisnumb.discord_chat_mod.MinecraftUtils.getServerPlayerCount;
-import static com.denisnumb.discord_chat_mod.ModLanguageKey.*;
-import static com.denisnumb.discord_chat_mod.chat_images.utils.ImageUtils.getInputStreamFromUrl;
-import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.applyParametersToTemplate;
-import static com.denisnumb.discord_chat_mod.chat_style.ChatStyleUtils.parseConfigTemplateMarkdown;
-import static com.denisnumb.discord_chat_mod.chat_style.Parameters.*;
 import static com.denisnumb.discord_chat_mod.discord.utils.DiscordUrlsUtils.retrieveMessageEmbedUrls;
-import static com.denisnumb.discord_chat_mod.discord.utils.DiscordMessageUtils.*;
-import static com.denisnumb.discord_chat_mod.discord.utils.WebhookUtils.sendWebhookWithFiles;
+import static com.denisnumb.discord_chat_mod.discord.chat.DiscordMessageSender.*;
 
-public class DiscordEvents extends ListenerAdapter {
+public final class DiscordEvents extends ListenerAdapter {
     @Override
     public void onMessageReceived(MessageReceivedEvent event) {
         if (event.isWebhookMessage() || event.getAuthor().getId().equals(jda.getSelfUser().getId()))
@@ -49,78 +48,51 @@ public class DiscordEvents extends ListenerAdapter {
         if (!isTrackedChannel(event.getMessage().getChannelId()))
             return;
 
-        if (ConfigProvider.getConfig().isDiscordMessagesLoggingEnabled()){
+        if (LogsConfig.LOG_DISCORD_MESSAGES.get()){
             System.out.printf("[Discord] <%s> %s%n",
                     event.getAuthor().getEffectiveName(),
                     event.getMessage().getContentDisplay());
         }
 
-        if (getServerPlayerCount(server) > 0){
+        if (server != null && server.getPlayerList() != null && !server.getPlayerList().getPlayers().isEmpty()){
             prepareComponents(event.getMessage())
-                    .thenAccept(components -> components.forEach(MinecraftUtils::sendSystemMessageToAllPlayers));
+                    .thenAccept(components -> components.forEach(MinecraftMessageSender::sendSystemMessageToAllPlayers));
         }
 
-        DiscordChannelRegistry.getAllContexts().stream()
+        DiscordGuildRegistry.getAllContexts().stream()
                 .filter(ctx -> !ctx.defaultChannel.getId().equals(event.getMessage().getChannelId()))
                 .forEach(ctx -> retranslateGuildMessage(ctx, event));
     }
 
     private static void retranslateGuildMessage(DiscordGuildContext guildContext, MessageReceivedEvent event) {
-        List<MessageEmbed> embeds = event.getMessage().getEmbeds();
-        MessageEmbed embed = embeds.isEmpty() ? null : event.getMessage().getEmbeds().getFirst();
+        FileUpload[] attachments = collectAttachments(event.getMessage());
+        DiscordMessageComponents components = DiscordMessageFormatter.formatGuildForwardedMessage(event);
+        Optional<Webhook> webhookOpt = guildContext.getWebhook(guildContext.defaultChannel);
 
-        List<WebhookUtils.WebhookAttachment> attachments = new ArrayList<>();
+        if (webhookOpt.isPresent()){
+            String userName = DiscordChatStyleConfig.GUILD_FORWARDED_MESSAGE_WEBHOOK_USERNAME_TEMPLATE.get().applyParameters(
+                    new TemplateTypes.GuildForwardedMessageWebhookUsername.Params(event.getMember(), event.getAuthor(), event.getGuild())
+            );
 
-        for (Message.Attachment attachment : event.getMessage().getAttachments()) {
-            try {
-                attachments.add(new WebhookUtils.WebhookAttachment(getInputStreamFromUrl(attachment.getUrl()).readAllBytes(), attachment.getFileName()));
-            } catch (Exception ignored) {}
+            sendWebhookMessage(guildContext.defaultChannel, webhookOpt.get(), false,
+                    event.getAuthor().getAvatarUrl(), userName, components.webhook(), null, attachments);
+        } else {
+            sendChannelMessage(guildContext.defaultChannel, false, components.regular(), null, attachments);
         }
+    }
 
-        if (attachments.size() < 10 && !event.getMessage().getStickers().isEmpty()){
-            StickerItem sticker = event.getMessage().getStickers().getFirst();
-            try {
-                attachments.add(new WebhookUtils.WebhookAttachment(
-                        getInputStreamFromUrl(sticker.getIconUrl()).readAllBytes(),
-                        getStickerFileName(sticker.getIconUrl())
-                ));
-            } catch (Exception ignored) {}
+    private static FileUpload[] collectAttachments(Message message) {
+        List<FileUpload> attachments = new ArrayList<>();
+        for (Message.Attachment attachment : message.getAttachments()) {
+            attachments.add(attachment.getProxy().downloadAsFileUpload(attachment.getFileName()));
         }
-
-        String userName = ConfigProvider.getConfig()
-                .discordGuildForwardedMessageUserNameStyle()
-                .replace(USER, event.getAuthor().getEffectiveName())
-                .replace(MEMBER, event.getMember().getEffectiveName())
-                .replace(GUILD, event.getGuild().getName());
-        String messageContent = event.getMessage().getContentRaw();
-
-        guildContext.getWebhook(guildContext.defaultChannel).ifPresentOrElse(
-                webhook -> {
-                    sendWebhookWithFiles(
-                            webhook.getUrl(),
-                            new WebhookUtils.WebhookPayload(messageContent, embed)
-                                    .setAvatarUrl(event.getAuthor().getAvatarUrl())
-                                    .setUsername(userName),
-                            attachments
-                    );
-                },
-                () -> {
-                    String message = String.format(getTranslate(FORWARDED_GUILD_MESSAGE), event.getMember().getEffectiveName(), event.getGuild().getName()) + "\n" + messageContent;
-                    prepareDiscordMessage(
-                            guildContext.defaultChannel,
-                            new DiscordChatStyleProvider.DiscordMessageComponents(
-                                    Optional.of(message),
-                                    embed == null
-                                        ? Optional.empty()
-                                        : Optional.of(embed)
-                            )
-                    ).ifPresent(mca -> {
-                        for (WebhookUtils.WebhookAttachment attachment : attachments)
-                            mca.addFiles(FileUpload.fromData(attachment.data(), attachment.fileName()));
-                        sendDiscordMessage(mca, guildContext.defaultChannel, false);
-                    });
-                }
-        );
+        if (attachments.size() < Message.MAX_FILE_AMOUNT && !message.getStickers().isEmpty()) {
+            StickerItem sticker = message.getStickers().getFirst();
+            attachments.add(downloadStickerFile(
+                    new StickersProvider.StickerData(sticker.getIconUrl(), sticker.getId(), sticker.getName())
+            ));
+        }
+        return attachments.toArray(FileUpload[]::new);
     }
 
     private static CompletableFuture<List<Component>> prepareComponents(Message message) {
@@ -147,33 +119,19 @@ public class DiscordEvents extends ListenerAdapter {
     private record MessageContext(
             Component guild,
             Component userName,
-            Component replyPrefix,
-            String configTemplate
+            Component replyPrefix
     ) {}
 
     private static MessageContext buildMessageContext(Member member, Message message) {
         Component guild = Component.literal(message.getGuild().getName());
-        Component userName = buildUserNameComponent(member);
+        Component userName = NameComponentUtils.discordMember(member, member.getEffectiveName());
         Component replyPrefix = buildReplyPrefix(message.getReferencedMessage());
 
         return new MessageContext(
                 guild,
                 userName,
-                replyPrefix,
-                ConfigProvider.getConfig().minecraftDiscordMessagesStyle()
+                replyPrefix
         );
-    }
-
-    private static Component buildUserNameComponent(Member member) {
-        String displayName = ChannelMembersProvider.getMemberDisplayName(member);
-        MutableComponent root = Component.empty().withStyle(style -> style
-                .withInsertion("@" + displayName)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/mention " + displayName))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(member.getUser().getName())))
-        );
-
-        int[] colors = ColorUtils.parseRoleColors(member.getColors());
-        return root.append(MinecraftUtils.buildGradientComponent(member.getEffectiveName(), colors));
     }
 
     private static Component buildReplyPrefix(Message referencedMessage) {
@@ -189,7 +147,8 @@ public class DiscordEvents extends ListenerAdapter {
                 ? rawPreview.substring(0, 50) + "..."
                 : rawPreview;
 
-        return Component.literal(String.format(getTranslate(REPLY), replyAuthor) + " ")
+        return MinecraftLocaleProvider.reply(replyAuthor)
+                .append(" ")
                 .withColor(0x7A7A7A)
                 .withStyle(style -> style
                         .withItalic(true)
@@ -210,10 +169,10 @@ public class DiscordEvents extends ListenerAdapter {
 
         return retrieveMessageEmbedUrls(message)
                 .thenApply(embedUrls ->
-                        new MarkdownToComponentConverter(
+                        MarkdownToComponentConverter.convertTokens(
                                 MarkdownParser.parseMarkdown(rawContent, embedUrls),
                                 mentions
-                        ).convertMarkdownTokensToComponent()
+                        )
                 )
                 .exceptionally(ignored -> fallbackTextComponent(message, mentions))
                 .thenApply(textPart -> {
@@ -241,15 +200,15 @@ public class DiscordEvents extends ListenerAdapter {
         for (int i = 0; i < attachments.size(); i++) {
             var file = attachments.get(i);
             boolean isLast = i == attachments.size() - 1;
-            part.append(
-                    Component.literal(file.getFileName() + (isLast ? "" : "\n"))
-                            .withColor(CHAT_LINK_COLOR)
-                            .withStyle(style -> style
-                                    .withItalic(true)
-                                    .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, file.getUrl()))
-                                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(file.getUrl())))
-                            )
-            );
+            String fileUrl = file.isSpoiler()
+                    ? ImageUtils.addSpoilerQueryParam(file.getUrl())
+                    : file.getUrl();
+
+            part.append(ComponentUtils.buildUrlComponent(
+                    file.getFileName() + (isLast ? "" : "\n"),
+                    fileUrl,
+                    true
+            ));
         }
         return Optional.of(wrap(part, ctx));
     }
@@ -259,7 +218,7 @@ public class DiscordEvents extends ListenerAdapter {
             return Optional.empty();
 
         StickerItem sticker = message.getStickers().getFirst();
-        Component part = Component.literal(String.format(getTranslate(STICKER), sticker.getName()))
+        Component part = MinecraftLocaleProvider.sticker(sticker.getName())
                 .withStyle(style -> style
                         .withItalic(true)
                         .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, sticker.getIconUrl()))
@@ -286,14 +245,12 @@ public class DiscordEvents extends ListenerAdapter {
     }
 
     private static Component wrap(Component messageComponent, MessageContext ctx) {
-        return applyParametersToTemplate(
-                parseConfigTemplateMarkdown(ctx.configTemplate()),
-                Map.of(GUILD, ctx.guild(), MEMBER, ctx.userName(), MESSAGE, messageComponent)
-        );
+        return MinecraftChatStyleConfig.DISCORD_MESSAGE_TEMPLATE.get()
+                .applyParameters(new MessageTypes.DiscordMessage.Params(ctx.guild, ctx.userName, messageComponent));
     }
 
     private static boolean isTrackedChannel(String channelId) {
-        return DiscordChannelRegistry.getAllContexts().stream()
+        return DiscordGuildRegistry.getAllContexts().stream()
                 .map(ctx -> ctx.getDefaultChannel().getId())
                 .anyMatch(id -> id.equals(channelId));
     }
