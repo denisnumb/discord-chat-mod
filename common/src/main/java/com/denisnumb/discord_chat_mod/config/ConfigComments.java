@@ -13,6 +13,19 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class ConfigComments {
     private ConfigComments() {}
 
+    static final String CONFIG_BUILDER_URL = "—";
+    static final String WIKI_URL = "https://github.com/denisnumb/discord-chat-mod/wiki";
+
+    public static final String CONFIG_HEADER_TEMPLATE = """
+            Discord & Chat Images %s Configuration
+
+            Config Builder: %s
+            Use the web editor to make changes to this file.
+
+            Wiki: %s
+            See setup guides, examples, and configuration details.
+            """;
+
     public static String joinParameters(Set<TemplatePlaceholder> parameters) {
         return parameters.stream()
                 .map(TemplatePlaceholder::toString)
@@ -20,10 +33,6 @@ public final class ConfigComments {
     }
 
     public static final String DISCORD_BOT_TOKEN_COMMENT = """
-                     Read more about configuration here: https://github.com/denisnumb/discord-chat-mod/wiki\
-
-                     \
-
                      Bot access token\
                     
                      [!] Make sure all Privileged Gateway Intents are enabled on https://discord.com/developers/applications/<your_app_id>/bot\
@@ -98,6 +107,15 @@ public final class ConfigComments {
     //                                              LOGS CONFIG COMMENTS
     // =================================================================================================================
 
+    public static final String LOGS_SECTION_COMMENT = String.format(
+            """
+             Control Discord message logging, in-game error notifications, and forwarding server logs and player commands.\
+
+             See also: %s\
+            """,
+            WIKI_URL + "/Discord-errors-in-Minecraft-chat"
+    );
+
     public static final String LOG_DISCORD_MESSAGES_COMMENT = " Do logging to the server console messages from discord";
 
     public static final String LOG_DISCORD_ERRORS_TO_SERVER_CHAT_COMMENT = " Notify about internal Discord interaction errors in the server's in-game chat";
@@ -153,14 +171,17 @@ public final class ConfigComments {
     //                                          DISCORD GUILD CONFIG COMMENTS
     // =================================================================================================================
 
-    public static final String GUILD_ID_COMMENT =
+    public static final String GUILDS_SECTION_COMMENT = String.format(
             """
-             The [[guilds]] section is used to define the main and additional channels within a specific discord guild.\
+             Connect Discord guilds and choose the channels used for messages, logs, and commands.\
+             Copy the entire [[guilds]] block to connect another guild.\
 
-             You can copy this section entirely and define another discord guild in the configuration.\
+             Wiki: %s\
+            """,
+            WIKI_URL + "/Discord-server-configuration"
+    );
 
-             In the guildId field you must specify the identifier of the discord guild to which all the channels listed below belong.\
-            """;
+    public static final String GUILD_ID_COMMENT = " Discord guild ID. All channels in this block belong to this guild.";
 
     public static final String DEFAULT_CHANNEL_ID_COMMENT
             = " Discord channel ID for messaging with MineCraft\n [!] Make sure the bot has access to the channel and all the permissions listed above.";
@@ -181,10 +202,10 @@ public final class ConfigComments {
             = """
              Permissions for executing server commands via the /cmd slash command.\
 
-             By default, /cmd is denied for everyone. To grant access, add a subsections for a Discord roles (see the example below).\
+             By default, /cmd is denied for everyone. To grant access, add sections for Discord roles (see the example below).\
 
-             You can read more about this configuration section and see examples here: https://github.com/denisnumb/discord-chat-mod/wiki/Discord-server-configuration#slash-commands\
-            """;
+             Wiki: %s\
+            """.formatted(WIKI_URL + "/Discord-server-configuration#slash-command-permissions");
 
     public static final String SLASH_COMMAND_PERMISSIONS_EXAMPLE_ROLE_COMMENT
             = """
@@ -221,7 +242,7 @@ public final class ConfigComments {
     //                                            ACCOUNT LINKING COMMENTS
     // =================================================================================================================
 
-    public static final String ACCOUNT_LINKING_ENABLED_COMMENT
+    public static final String ACCOUNT_LINKING_SECTION_COMMENT
             = """
              Linking of Minecraft accounts with Discord accounts.\
 
@@ -236,7 +257,11 @@ public final class ConfigComments {
              In-game commands: /discord link, /discord unlink, /discord status,\
 
              /discord admin unlink <player> and /discord admin info <player> (for operators; from Discord they are available via /cmd).\
-            """;
+
+             Wiki: %s\
+            """.formatted(WIKI_URL + "/Account-Linking");
+
+    public static final String ACCOUNT_LINKING_ENABLED_COMMENT = " Enable linking Minecraft accounts to Discord accounts.";
 
     public static final String ACCOUNT_LINKING_LINK_CODE_TTL_SECONDS_COMMENT
             = " How long the one-time link code is valid, in seconds.";
@@ -303,7 +328,9 @@ public final class ConfigComments {
              [!] linkedRole and roleSyncMapping require the Manage Roles permission, nicknameSync requires Manage Nicknames.\
 
              [!] The bot's highest role must be above the roles it manages.\
-            """;
+
+             Wiki: %s\
+            """.formatted(WIKI_URL + "/Discord-server-configuration#account-linking");
 
     public static final String GUILD_ACCOUNT_LINKING_LINKED_ROLE_COMMENT
             = """
@@ -355,6 +382,15 @@ public final class ConfigComments {
     //                                              WEBHOOK MODE COMMENTS
     // =================================================================================================================
 
+    public static final String WEBHOOK_MODE_SECTION_COMMENT = String.format(
+            """
+             Send server and player messages via Discord webhooks and customize their names and avatars.\
+
+             Wiki: %s\
+            """,
+            WIKI_URL + "/Webhook-mode#webhook-mode-configuration"
+    );
+
     public static final String ENABLE_WEBHOOK_MODE_COMMENT
             = """
              If true, server and player messages will be sent in webhook mode.\
@@ -395,8 +431,11 @@ public final class ConfigComments {
     //                                              DISCORD PROXY COMMENTS
     // =================================================================================================================
 
+    public static final String DISCORD_PROXY_SECTION_COMMENT
+            = " Set an HTTP proxy for connections from the mod to Discord.";
+
     public static final String PROXY_HOSTNAME_COMMENT
-            = " Configuring the HTTP proxy when connecting with Discord. Do not modify if you don't understand what this is.";
+            = " HTTP proxy hostname. Leave blank to connect to Discord without a proxy.";
 
     public static final String PROXY_USER_COMMENT
             = " Leave blank if no certificate required.";
@@ -404,6 +443,9 @@ public final class ConfigComments {
     // =================================================================================================================
     //                                                WEB MAP COMMENTS
     // =================================================================================================================
+
+    public static final String WEB_MAP_SECTION_COMMENT
+            = " Format Xaero's Minimap waypoints sent to Discord and optionally link them to a web map.";
 
     public static final String FORMAT_XAERO_WAYPOINTS_COMMENT
             = """
@@ -444,7 +486,9 @@ public final class ConfigComments {
              Public API: other mods can send messages to Discord through this mod.\
 
              Their channels are set per guild in [guilds.modChannels].\
-            """;
+
+             Wiki: %s\
+            """.formatted(WIKI_URL + "/Public-API");
 
     public static final String API_ENABLED_COMMENT
             = " If false, messages of other mods are not sent to Discord.";
@@ -471,6 +515,15 @@ public final class ConfigComments {
     // =================================================================================================================
     //                                             CHANNEL OVERRIDES COMMENTS
     // =================================================================================================================
+
+    public static final String CHANNEL_OVERRIDES_SECTION_COMMENT = String.format(
+            """
+             Route individual message types to separate channels in this Discord guild.\
+
+             Wiki: %s\
+            """,
+            WIKI_URL + "/Discord-server-configuration#channel-overrides"
+    );
 
     public static final String DUPLICATE_MESSAGES_COMMENT
             = " If true, messages will still be sent to the main channel, but will also be duplicated to the specified channels.";
@@ -522,9 +575,9 @@ public final class ConfigComments {
     //                                      MINECRAFT CHAT CUSTOMIZATION COMMENTS
     // =================================================================================================================
 
-    public static final String ENABLE_MINECRAFT_CHAT_CUSTOMIZATION_COMMENT = String.format(
+    public static final String MINECRAFT_CHAT_STYLE_SECTION_COMMENT = String.format(
             """
-             If true, messages in the game chat will be formatted in the formats specified below.\
+             Customize how messages are displayed in Minecraft chat.\
             
              For each format, you can use dynamic parameters specified in the comment above the parameter.\
 
@@ -536,15 +589,17 @@ public final class ConfigComments {
 
              %s, %s — the player's prefix and suffix from the permissions mod (see permissionsProvider). Available wherever the %s parameter is present\
 
-             You can read more about this configuration section and see examples here: https://github.com/denisnumb/discord-chat-mod/wiki/Minecraft-Chat-Customization\
-
-             [!] If enabled, make sure you don't have any other chat styling mods installed.\
+             Wiki: %s\
             """,
             HH, MM, SS,
             HH, MM, PLAYER, MESSAGE,
             X, Y, Z, DIMENSION,
-            PREFIX, SUFFIX, PLAYER
+            PREFIX, SUFFIX, PLAYER,
+            WIKI_URL + "/Minecraft-Chat-Customization"
     );
+
+    public static final String ENABLE_MINECRAFT_CHAT_CUSTOMIZATION_COMMENT
+            = " Enable the custom message styles below.\n [!] Make sure you don't have other chat styling mods installed.";
 
     public static final String MINECRAFT_CHAT_LINK_COLOR_COMMENT
             = " Color of links in game chat";
@@ -725,9 +780,9 @@ public final class ConfigComments {
     //                                      DISCORD CHAT CUSTOMIZATION COMMENTS
     // =================================================================================================================
 
-    public static final String DISCORD_PLAYER_MESSAGE_STYLE_COMMENT = String.format(
+    public static final String DISCORD_CHAT_STYLE_SECTION_COMMENT = String.format(
             """
-             The configuration settings below determine how messages sent from Minecraft to Discord will be formatted.\
+             Customize how messages from Minecraft are formatted in Discord.\
 
              The message format is specified in JSON format. You can remove the parameter from the configuration to get the default value\
 
@@ -745,21 +800,18 @@ public final class ConfigComments {
 
              %s — A string with the current date and time in the format "2025-11-02T10:00:00.000Z". May be useful for embed timestamps.\
 
-             You can read more about this configuration section and see examples here: https://github.com/denisnumb/discord-chat-mod/wiki/Discord-Chat-Customization\
-
-             \
-
-             Chat message from player\
-            
-             Parameters: %s\
+             Wiki: %s\
             """,
             PLAYER_AVATAR_URL, PLAYER,
             X, Y, Z, DIMENSION, PLAYER,
             PREFIX, SUFFIX, PLAYER,
             TIMESTAMP, TIMESTAMP,
             DATETIME,
-            joinParameters(TemplateTypes.PlayerMessage.BASE_PARAMETERS)
+            WIKI_URL + "/Discord-Chat-Customization#about-configuration"
     );
+
+    public static final String DISCORD_PLAYER_MESSAGE_STYLE_COMMENT
+            = " Chat message from player\n Parameters: " + joinParameters(TemplateTypes.PlayerMessage.BASE_PARAMETERS);
 
     public static final String DISCORD_PLAYER_MESSAGE_WEBHOOK_STYLE_COMMENT = String.format(
             """

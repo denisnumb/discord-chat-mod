@@ -12,6 +12,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.function.Consumer;
 
+import static com.denisnumb.discord_chat_mod.config.ConfigComments.*;
+
 public final class ConfigManager {
     private ConfigManager() {}
 
@@ -77,7 +79,7 @@ public final class ConfigManager {
     }
 
     private static CommentedFileConfig loadCommonFile() {
-        CommentedFileConfig commonConfig = CommentedFileConfig.builder(getConfigFile(COMMON_PATH))
+        CommentedFileConfig commonConfig = CommentedFileConfig.builder(getConfigFile(COMMON_PATH), new HeaderTomlFormat("Common"))
                 .autosave()
                 .preserveInsertionOrder()
                 .sync()
@@ -86,24 +88,28 @@ public final class ConfigManager {
         commonConfig.load();
 
         CommonConfig.load(commonConfig);
-        commonConfig.set(DiscordGuildsConfig.CATEGORY_KEY, DiscordGuildsConfig.load(commonConfig));
-        commonConfig.set(AccountLinkingConfig.CATEGORY_KEY, AccountLinkingConfig.load(commonConfig));
-        commonConfig.set(LogsConfig.CATEGORY_KEY, LogsConfig.load(commonConfig));
-        commonConfig.set(WebhookModeConfig.CATEGORY_KEY, WebhookModeConfig.load(commonConfig));
-        commonConfig.set(DiscordProxyConfig.CATEGORY_KEY, DiscordProxyConfig.load(commonConfig));
-        commonConfig.set(WebMapConfig.CATEGORY_KEY, WebMapConfig.load(commonConfig));
-        commonConfig.set(MinecraftChatStyleConfig.CATEGORY_KEY, MinecraftChatStyleConfig.load(commonConfig));
-        commonConfig.set(DiscordChatStyleConfig.CATEGORY_KEY, DiscordChatStyleConfig.load(commonConfig));
-        commonConfig.set(ApiConfig.CATEGORY_KEY, ApiConfig.load(commonConfig));
-        commonConfig.setComment(ApiConfig.CATEGORY_KEY, ConfigComments.API_SECTION_COMMENT);
+        setSection(commonConfig, DiscordGuildsConfig.CATEGORY_KEY, DiscordGuildsConfig.load(commonConfig), GUILDS_SECTION_COMMENT);
+        setSection(commonConfig, AccountLinkingConfig.CATEGORY_KEY, AccountLinkingConfig.load(commonConfig), ACCOUNT_LINKING_SECTION_COMMENT);
+        setSection(commonConfig, LogsConfig.CATEGORY_KEY, LogsConfig.load(commonConfig), LOGS_SECTION_COMMENT);
+        setSection(commonConfig, WebhookModeConfig.CATEGORY_KEY, WebhookModeConfig.load(commonConfig), WEBHOOK_MODE_SECTION_COMMENT);
+        setSection(commonConfig, DiscordProxyConfig.CATEGORY_KEY, DiscordProxyConfig.load(commonConfig), DISCORD_PROXY_SECTION_COMMENT);
+        setSection(commonConfig, WebMapConfig.CATEGORY_KEY, WebMapConfig.load(commonConfig), WEB_MAP_SECTION_COMMENT);
+        setSection(commonConfig, MinecraftChatStyleConfig.CATEGORY_KEY, MinecraftChatStyleConfig.load(commonConfig), MINECRAFT_CHAT_STYLE_SECTION_COMMENT);
+        setSection(commonConfig, DiscordChatStyleConfig.CATEGORY_KEY, DiscordChatStyleConfig.load(commonConfig), DISCORD_CHAT_STYLE_SECTION_COMMENT);
+        setSection(commonConfig, ApiConfig.CATEGORY_KEY, ApiConfig.load(commonConfig), API_SECTION_COMMENT);
         removeDeprecatedParameters(commonConfig);
 
         commonConfig.save();
         return commonConfig;
     }
 
+    private static void setSection(CommentedConfig parent, String key, Object section, String comment) {
+        parent.set(key, section);
+        parent.setComment(key, comment);
+    }
+
     private static void loadClient() {
-        CommentedFileConfig clientConfig = CommentedFileConfig.builder(getConfigFile(CLIENT_PATH))
+        CommentedFileConfig clientConfig = CommentedFileConfig.builder(getConfigFile(CLIENT_PATH), new HeaderTomlFormat("Client"))
                 .autosave()
                 .preserveInsertionOrder()
                 .sync()
