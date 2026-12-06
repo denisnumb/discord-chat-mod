@@ -16,6 +16,8 @@ import static com.denisnumb.discord_chat_mod.utils.ColorUtils.parseGradientColor
 public final class MinecraftChatStyleConfig extends ConfigSection {
     private MinecraftChatStyleConfig() {}
 
+    public static final String CATEGORY_KEY = "minecraftChatStyle";
+
     public static final ConfigParameter<Boolean, Boolean> ENABLE_MINECRAFT_CHAT_CUSTOMIZATION =
             ConfigParameter.ofBoolean("enableMinecraftChatCustomization")
                     .defaultValue(ENABLE_MINECRAFT_CHAT_CUSTOMIZATION_DEFAULT)
@@ -148,7 +150,7 @@ public final class MinecraftChatStyleConfig extends ConfigSection {
                     .build();
 
     public static CommentedConfig load(CommentedConfig commonConfig) {
-        CommentedConfig minecraftChatStyleConfig = commonConfig.getOrElse("minecraftChatStyle", commonConfig.createSubConfig());
+        CommentedConfig minecraftChatStyleConfig = commonConfig.getOrElse(CATEGORY_KEY, commonConfig.createSubConfig());
         ConfigSection.loadAll(MinecraftChatStyleConfig.class, minecraftChatStyleConfig, minecraftChatStyleConfig);
 
         return minecraftChatStyleConfig;
