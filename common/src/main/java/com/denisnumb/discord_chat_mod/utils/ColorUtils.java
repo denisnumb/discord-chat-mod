@@ -117,7 +117,7 @@ public final class ColorUtils {
         int g = lerp(from.getGreen(), to.getGreen(), localT);
         int b = lerp(from.getBlue(), to.getBlue(), localT);
 
-        return new java.awt.Color(r, g, b).getRGB();
+        return (r << 16) | (g << 8) | b;
     }
 
     private static int lerp(int start, int end, double t) {
