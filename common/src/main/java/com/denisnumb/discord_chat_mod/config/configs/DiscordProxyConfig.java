@@ -10,6 +10,8 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class DiscordProxyConfig extends ConfigSection {
     private DiscordProxyConfig() {}
 
+    public static final String CATEGORY_KEY = "discordProxyConfig";
+
     public static final ConfigParameter<String, String> PROXY_HOSTNAME =
             ConfigParameter.ofString("proxyHostname")
                     .defaultValue(PROXY_HOSTNAME_DEFAULT)
@@ -34,7 +36,7 @@ public final class DiscordProxyConfig extends ConfigSection {
                     .build();
 
     public static CommentedConfig load(CommentedConfig commonConfig) {
-        CommentedConfig discordProxyConfig = commonConfig.getOrElse("discordProxyConfig", commonConfig.createSubConfig());
+        CommentedConfig discordProxyConfig = commonConfig.getOrElse(CATEGORY_KEY, commonConfig.createSubConfig());
         ConfigSection.loadAll(DiscordProxyConfig.class, discordProxyConfig, discordProxyConfig);
 
         return discordProxyConfig;
