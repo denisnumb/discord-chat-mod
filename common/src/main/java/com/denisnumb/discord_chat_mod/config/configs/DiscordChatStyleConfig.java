@@ -21,6 +21,8 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class DiscordChatStyleConfig extends ConfigSection {
     private DiscordChatStyleConfig() {}
 
+    public static final String CATEGORY_KEY = "discordChatStyle";
+
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new Gson();
 
@@ -277,7 +279,7 @@ public final class DiscordChatStyleConfig extends ConfigSection {
     }
 
     public static CommentedConfig load(CommentedConfig commonConfig) {
-        CommentedConfig discordChatStyleConfig = commonConfig.getOrElse("discordChatStyle", commonConfig.createSubConfig());
+        CommentedConfig discordChatStyleConfig = commonConfig.getOrElse(CATEGORY_KEY, commonConfig.createSubConfig());
         ConfigSection.loadAll(DiscordChatStyleConfig.class, discordChatStyleConfig, discordChatStyleConfig);
 
         return discordChatStyleConfig;

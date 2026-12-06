@@ -12,6 +12,8 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class WebMapConfig extends ConfigSection {
     private WebMapConfig() {}
 
+    public static final String CATEGORY_KEY = "webMap";
+
     public static final ConfigParameter<Boolean, Boolean> FORMAT_XAERO_WAYPOINTS =
             ConfigParameter.ofBoolean("formatXaeroWaypoints")
                     .defaultValue(FORMAT_XAERO_WAYPOINTS_DEFAULT)
@@ -27,7 +29,7 @@ public final class WebMapConfig extends ConfigSection {
                     .build();
 
     public static CommentedConfig load(CommentedConfig commonConfig) {
-        CommentedConfig webMapConfig = commonConfig.getOrElse("webMap", commonConfig.createSubConfig());
+        CommentedConfig webMapConfig = commonConfig.getOrElse(CATEGORY_KEY, commonConfig.createSubConfig());
         ConfigSection.loadAll(WebMapConfig.class, webMapConfig, webMapConfig);
         return webMapConfig;
     }
