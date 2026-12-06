@@ -10,6 +10,8 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class ClientConfig extends ConfigSection {
     private ClientConfig() {}
 
+    public static final String CATEGORY_KEY = "client";
+
     public static final ConfigParameter<Boolean, Boolean> EMOJIFUL_COMPATIBILITY =
             ConfigParameter.ofBoolean("emojifulCompatibility")
                     .defaultValue(EMOJIFUL_COMPATIBILITY_DEFAULT)

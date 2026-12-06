@@ -14,6 +14,8 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class AccountLinkingConfig extends ConfigSection {
     private AccountLinkingConfig() {}
 
+    public static final String CATEGORY_KEY = "accountLinking";
+
     public static final ConfigParameter<Boolean, Boolean> ENABLED =
             ConfigParameter.ofBoolean("enabled")
                     .defaultValue(ACCOUNT_LINKING_ENABLED_DEFAULT)
@@ -56,7 +58,7 @@ public final class AccountLinkingConfig extends ConfigSection {
                     .build();
 
     public static CommentedConfig load(CommentedConfig commonConfig) {
-        CommentedConfig section = commonConfig.getOrElse("accountLinking", commonConfig.createSubConfig());
+        CommentedConfig section = commonConfig.getOrElse(CATEGORY_KEY, commonConfig.createSubConfig());
         ConfigSection.loadAll(AccountLinkingConfig.class, section, section);
         return section;
     }

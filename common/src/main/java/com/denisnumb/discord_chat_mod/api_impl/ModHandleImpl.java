@@ -56,14 +56,12 @@ final class ModHandleImpl implements ModHandle {
         ApiRegistry.registerChannel(new ApiRegistry.ChannelDefinition(key, fallback, description));
 
         editConfig(key.toString(), config -> {
-            if (!(config.get("guilds") instanceof List<?> guilds))
+            if (!(config.get(DiscordGuildsConfig.CATEGORY_KEY) instanceof List<?> guilds))
                 return;
 
             for (Object guild : guilds) {
-                if (guild instanceof CommentedConfig guildConfig) {
-                    Object guildId = guildConfig.get("guildId");
-                    DiscordGuildsConfig.ensureModChannels(guildConfig, String.valueOf(guildId));
-                }
+                if (guild instanceof CommentedConfig guildConfig)
+                    DiscordGuildsConfig.ensureModChannels(guildConfig);
             }
         });
 
