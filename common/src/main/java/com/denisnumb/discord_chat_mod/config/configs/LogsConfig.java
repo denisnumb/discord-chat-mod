@@ -15,6 +15,8 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class LogsConfig extends ConfigSection {
     private LogsConfig() {}
 
+    public static final String CATEGORY_KEY = "logsConfig";
+
     public static final ConfigParameter<Boolean, Boolean> LOG_DISCORD_MESSAGES =
             ConfigParameter.ofBoolean("logDiscordMessages")
                     .defaultValue(LOG_DISCORD_MESSAGES_DEFAULT)
@@ -88,7 +90,7 @@ public final class LogsConfig extends ConfigSection {
 
 
     public static CommentedConfig load(CommentedConfig commonConfig) {
-        CommentedConfig logsConfig = commonConfig.getOrElse("logsConfig", commonConfig.createSubConfig());
+        CommentedConfig logsConfig = commonConfig.getOrElse(CATEGORY_KEY, commonConfig.createSubConfig());
         ConfigSection.loadAll(LogsConfig.class, logsConfig, logsConfig, commonConfig);
 
         return logsConfig;

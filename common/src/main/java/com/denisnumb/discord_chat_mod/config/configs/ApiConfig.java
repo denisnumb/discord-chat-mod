@@ -18,7 +18,7 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class ApiConfig extends ConfigSection {
     private ApiConfig() {}
 
-    public static final String SECTION_KEY = "api";
+    public static final String CATEGORY_KEY = "api";
 
     public static final ConfigParameter<Boolean, Boolean> ENABLED =
             ConfigParameter.ofBoolean("enabled")
@@ -58,7 +58,7 @@ public final class ApiConfig extends ConfigSection {
                     .build();
 
     public static CommentedConfig load(CommentedConfig commonConfig) {
-        CommentedConfig apiConfig = commonConfig.getOrElse(SECTION_KEY, commonConfig.createSubConfig());
+        CommentedConfig apiConfig = commonConfig.getOrElse(CATEGORY_KEY, commonConfig.createSubConfig());
         ConfigSection.loadAll(ApiConfig.class, apiConfig, apiConfig);
         return apiConfig;
     }

@@ -12,6 +12,8 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class CommonConfig extends ConfigSection {
     private CommonConfig() {}
 
+    public static final String CATEGORY_KEY = "common";
+
     public static final ConfigParameter<String, String> DISCORD_BOT_TOKEN =
             ConfigParameter.ofString("discordBotToken")
                     .defaultValue(DISCORD_BOT_TOKEN_DEFAULT)

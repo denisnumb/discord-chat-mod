@@ -16,8 +16,8 @@ public final class ConfigManager {
     private ConfigManager() {}
 
     private static final String CONFIG_DIR_NAME = "config";
-    private static final String COMMON_PATH = "discord_chat_mod-common.toml";
-    private static final String CLIENT_PATH = "discord_chat_mod-client.toml";
+    private static final String COMMON_PATH = "discord_chat_mod-" + CommonConfig.CATEGORY_KEY + ".toml";
+    private static final String CLIENT_PATH = "discord_chat_mod-" + ClientConfig.CATEGORY_KEY + ".toml";
     private static final Object COMMON_LOCK = new Object();
     private static @Nullable CommentedFileConfig loadedCommonConfig;
 
@@ -86,16 +86,16 @@ public final class ConfigManager {
         commonConfig.load();
 
         CommonConfig.load(commonConfig);
-        commonConfig.set("guilds", DiscordGuildsConfig.load(commonConfig));
-        commonConfig.set("accountLinking", AccountLinkingConfig.load(commonConfig));
-        commonConfig.set("logsConfig", LogsConfig.load(commonConfig));
-        commonConfig.set("webhookModeConfig", WebhookModeConfig.load(commonConfig));
-        commonConfig.set("discordProxyConfig", DiscordProxyConfig.load(commonConfig));
-        commonConfig.set("webMap", WebMapConfig.load(commonConfig));
-        commonConfig.set("minecraftChatStyle", MinecraftChatStyleConfig.load(commonConfig));
-        commonConfig.set("discordChatStyle", DiscordChatStyleConfig.load(commonConfig));
-        commonConfig.set(ApiConfig.SECTION_KEY, ApiConfig.load(commonConfig));
-        commonConfig.setComment(ApiConfig.SECTION_KEY, ConfigComments.API_SECTION_COMMENT);
+        commonConfig.set(DiscordGuildsConfig.CATEGORY_KEY, DiscordGuildsConfig.load(commonConfig));
+        commonConfig.set(AccountLinkingConfig.CATEGORY_KEY, AccountLinkingConfig.load(commonConfig));
+        commonConfig.set(LogsConfig.CATEGORY_KEY, LogsConfig.load(commonConfig));
+        commonConfig.set(WebhookModeConfig.CATEGORY_KEY, WebhookModeConfig.load(commonConfig));
+        commonConfig.set(DiscordProxyConfig.CATEGORY_KEY, DiscordProxyConfig.load(commonConfig));
+        commonConfig.set(WebMapConfig.CATEGORY_KEY, WebMapConfig.load(commonConfig));
+        commonConfig.set(MinecraftChatStyleConfig.CATEGORY_KEY, MinecraftChatStyleConfig.load(commonConfig));
+        commonConfig.set(DiscordChatStyleConfig.CATEGORY_KEY, DiscordChatStyleConfig.load(commonConfig));
+        commonConfig.set(ApiConfig.CATEGORY_KEY, ApiConfig.load(commonConfig));
+        commonConfig.setComment(ApiConfig.CATEGORY_KEY, ConfigComments.API_SECTION_COMMENT);
         removeDeprecatedParameters(commonConfig);
 
         commonConfig.save();
