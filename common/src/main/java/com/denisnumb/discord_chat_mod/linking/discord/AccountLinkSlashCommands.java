@@ -114,9 +114,7 @@ public final class AccountLinkSlashCommands extends ListenerAdapter {
     private void replyLinkResult(SlashCommandInteractionEvent event, LinkResult result) {
         String thumbnailUrl = null;
         if (result.isSuccess() && server != null && result.link() != null){
-            Player player = server.getPlayerList().getPlayer(result.link().uuid());
-            if (player != null)
-                thumbnailUrl = PlayerAvatarProvider.getPlayerAvatarUrl(player);
+            thumbnailUrl = PlayerAvatarProvider.getPlayerAvatarUrl(result.link().uuid(), result.link().name(), null);
         }
 
         switch (result.status()) {
