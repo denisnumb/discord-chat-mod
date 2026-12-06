@@ -10,6 +10,8 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class WebhookModeConfig extends ConfigSection {
     private WebhookModeConfig() {}
 
+    public static final String CATEGORY_KEY = "webhookModeConfig";
+
     public static final ConfigParameter<Boolean, Boolean> ENABLE_WEBHOOK_MODE =
             ConfigParameter.ofBoolean("enableWebhookMode")
                     .defaultValue(ENABLE_WEBHOOK_MODE_DEFAULT)
@@ -47,7 +49,7 @@ public final class WebhookModeConfig extends ConfigSection {
                     .build();
 
     public static CommentedConfig load(CommentedConfig commonConfig) {
-        CommentedConfig webhookModeConfig = commonConfig.getOrElse("webhookModeConfig", commonConfig.createSubConfig());
+        CommentedConfig webhookModeConfig = commonConfig.getOrElse(CATEGORY_KEY, commonConfig.createSubConfig());
         ConfigSection.loadAll(WebhookModeConfig.class, webhookModeConfig, webhookModeConfig);
 
         return webhookModeConfig;
