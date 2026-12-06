@@ -43,7 +43,13 @@ final class LuckPermsCompat implements IPermissionsCompat {
     private static Optional<CachedMetaData> getMetaData(Player player) {
         return api()
                 .map(lp -> lp.getUserManager().getUser(player.getUUID()))
-                .map(user -> user.getCachedData().getMetaData());
+                .flatMap(user -> {
+                    try {
+                        return Optional.ofNullable(user.getCachedData().getMetaData());
+                    } catch (IllegalStateException unavailableContext) {
+                        return Optional.empty();
+                    }
+                });
     }
 
     private static Optional<Component> toComponent(Function<CachedMetaData, String> getter, Player player) {
