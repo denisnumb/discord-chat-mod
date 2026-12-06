@@ -12,10 +12,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArgs;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Mixin(GuiGraphics.class)
 public abstract class GuiGraphicsMixin {
@@ -39,24 +38,22 @@ public abstract class GuiGraphicsMixin {
         cir.setReturnValue(drawString(font, Component.literal(text).getVisualOrderText(), x, y, color, shadow));
     }
 
-    @ModifyArgs(
+    @ModifyVariable(
             method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/Font;drawInBatch(Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;II)I"
-            )
+            at = @At("HEAD"),
+            argsOnly = true
     )
-    private void handleCustomDiscordEmojis(Args args, Font font, FormattedCharSequence text,
-                                           int x, int y, int color, boolean shadow) {
-
+    private FormattedCharSequence handleCustomDiscordEmojis(FormattedCharSequence text, Font font,
+                                                           FormattedCharSequence originalText, int x, int y) {
         EmojiLayout layout = EmojiLayoutCache.get(font, text);
         if (layout.isEmpty())
-            return;
+            return text;
 
         for (EmojiLayout.Slot slot : layout.slots()) {
             blit(slot.image().getRenderFrame(),
                     x + slot.xOffset(), y - 1, 0, 0, 9, 9, 9, 9);
         }
-        args.set(0, layout.replaced());
+
+        return layout.replaced();
     }
 }
