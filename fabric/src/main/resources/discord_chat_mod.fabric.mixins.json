@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "com.denisnumb.discord_chat_mod.fabric.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "refmap": "discord_chat_mod-fabric-fabric-refmap.json",
   "mixins": [],
   "client": [],

@@ -1,6 +1,7 @@
 package com.denisnumb.discord_chat_mod.fabric;
 
 import com.denisnumb.discord_chat_mod.DiscordChatMod;
+import com.denisnumb.discord_chat_mod.fabric.compat.permissions.FtbRanksEvents;
 import com.denisnumb.discord_chat_mod.api_impl.DiscordChatApiImpl;
 import com.denisnumb.discord_chat_mod.config.configs.CommonConfig;
 import com.denisnumb.discord_chat_mod.locale.LocaleStorage;
@@ -29,6 +30,7 @@ public final class DiscordChatModFabric implements ModInitializer{
         loadLocalization();
         PlatformPacketDistributor.setHandler(new FabricPacketDistributor());
         FabricVanishCompat.init();
+        FtbRanksEvents.init();
         ServerLifecycleEvents.SERVER_STARTING.register(DiscordChatMod::onServerStarting);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> DiscordChatMod.onServerStarted());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> DiscordChatMod.onServerStopped());

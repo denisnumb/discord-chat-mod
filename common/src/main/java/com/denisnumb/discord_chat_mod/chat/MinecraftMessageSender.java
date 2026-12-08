@@ -46,7 +46,7 @@ public final class MinecraftMessageSender {
     public static void sendSystemMessageToPlayersBySelector(Component message, String selector) {
         try {
             for (ServerPlayer player : getPlayerListBySelector(selector))
-                player.sendSystemMessage(ComponentUtils.updateForEntity(null, message, player, 0), false);
+                player.sendSystemMessage(ComponentUtils.resolve(ResolutionContext.builder().withEntityOverride(player).build(), message), false);
         } catch (CommandSyntaxException e) {
             LOGGER.error("CommandSyntaxException", e);
         } catch (Exception ignored) {}

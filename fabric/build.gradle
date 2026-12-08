@@ -27,6 +27,7 @@ configurations {
 }
 
 repositories {
+    maven { url = "https://maven.ftb.dev/releases" }
     exclusiveContent {
         forRepository {
             maven {
@@ -41,12 +42,12 @@ repositories {
 }
 
 dependencies {
-    modImplementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+    implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
 
     // Fabric API. This is technically optional, but you probably want it anyway.
-    modImplementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
+    implementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
 
-    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
+    common(project(':common')) { transitive = false }
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
 
     shadowBundle(implementation(project(':api')))
@@ -70,7 +71,8 @@ dependencies {
     compileOnly("org.apache.logging.log4j:log4j-core:2.20.0")
 
     // Optional integrations (compile only)
-    modCompileOnly("maven.modrinth:vanish:${rootProject.melius_vanish_version}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-ranks-fabric:${rootProject.ftb_ranks_version}") { transitive = false }
+    compileOnly("maven.modrinth:vanish:${rootProject.melius_vanish_version}") { transitive = false }
 
 
     minecraftRuntimeLibraries project(':api')
@@ -90,7 +92,7 @@ processResources {
 
 shadowJar {
     configurations = [project.configurations.shadowBundle]
-    archiveClassifier = 'dev-shadow'
+    archiveClassifier = ''
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     mergeServiceFiles()
 
@@ -109,6 +111,14 @@ shadowJar {
     relocate("com.twelvemonkeys", "com.shadow.com.twelvemonkeys")
 }
 
-remapJar {
-    inputFile.set shadowJar.archiveFile
+tasks.named('jar') {
+    archiveClassifier = 'dev'
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('shadowJar')
+}
+
+publishing.publications.named('mavenJava', MavenPublication) {
+    setArtifacts([tasks.named('shadowJar'), tasks.named('sourcesJar')])
 }

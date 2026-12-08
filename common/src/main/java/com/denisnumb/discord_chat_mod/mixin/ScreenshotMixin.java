@@ -1,7 +1,6 @@
 package com.denisnumb.discord_chat_mod.mixin;
 
 import com.denisnumb.discord_chat_mod.MinecraftClientEvents;
-import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Screenshot;
 import net.minecraft.network.chat.Component;
@@ -15,7 +14,7 @@ import java.util.function.Consumer;
 
 @Mixin(Screenshot.class)
 public class ScreenshotMixin {
-    @Inject(method = "method_22691(Lcom/mojang/blaze3d/platform/NativeImage;Ljava/io/File;Ljava/util/function/Consumer;)V",
+    @Inject(method = "lambda$grab$1(Lcom/mojang/blaze3d/platform/NativeImage;Ljava/io/File;Ljava/util/function/Consumer;)V",
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/mojang/blaze3d/platform/NativeImage;writeToFile(Ljava/io/File;)V",
@@ -23,8 +22,8 @@ public class ScreenshotMixin {
             ),
             cancellable = true
     )
-    private static void _grab(NativeImage nativeImage, File file, Consumer<Component> consumer, CallbackInfo ci, @Local(argsOnly = true) File file3){
-        consumer.accept(MinecraftClientEvents.handleScreenshot(file3));
+    private static void _grab(NativeImage nativeImage, File file, Consumer<Component> consumer, CallbackInfo ci){
+        consumer.accept(MinecraftClientEvents.handleScreenshot(file));
         nativeImage.close();
         ci.cancel();
     }

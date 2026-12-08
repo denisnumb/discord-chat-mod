@@ -79,7 +79,7 @@ public final class MinecraftIconParser {
     private record ResolvedModel(Map<String, JsonElement> textures, @Nullable String template, boolean hasElements) { }
 
     public static Optional<MinecraftIcon> parseAdvancementIcon(DisplayInfo displayInfo) {
-        return parseItemIcon(displayInfo.getIcon());
+        return parseItemIcon(displayInfo.getIcon().create());
     }
 
     public static Optional<MinecraftIcon> parseItemIcon(ItemStack stack) {

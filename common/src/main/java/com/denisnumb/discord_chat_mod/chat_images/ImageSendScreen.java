@@ -10,7 +10,7 @@ import com.denisnumb.discord_chat_mod.network.image.ImageTransceiver;
 import com.denisnumb.discord_chat_mod.network.image.model.ImagePartPacketPayload;
 import com.denisnumb.discord_chat_mod.network.image.model.SendTarget;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.EditBox;
@@ -164,14 +164,14 @@ public class ImageSendScreen extends Screen {
     }
 
     @Override
-    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         graphics.fill(0, 0, this.width, this.height, 0x88000000);
         renderImage(graphics);
         playerSelectionPopup.render(graphics, this.font, this.width);
-        super.render(graphics, mouseX, mouseY, partialTicks);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
     }
 
-    private void renderImage(GuiGraphics graphics) {
+    private void renderImage(GuiGraphicsExtractor graphics) {
         int maxWidth = (int) (this.width * 0.7);
         int maxHeight = (int) (this.height * 0.6);
         double scale = Math.min(1.0, Math.min((double) maxWidth / imageWidth, (double) maxHeight / imageHeight));

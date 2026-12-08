@@ -3,7 +3,7 @@ package com.denisnumb.discord_chat_mod.gui;
 import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -130,7 +130,7 @@ public class PlayerSelectionPopup {
         return true;
     }
 
-    public void render(GuiGraphics graphics, Font font, int screenWidth) {
+    public void render(GuiGraphicsExtractor graphics, Font font, int screenWidth) {
         if (!visible) {
             return;
         }
@@ -143,7 +143,7 @@ public class PlayerSelectionPopup {
 
         graphics.fill(innerX, innerY, innerX + innerWidth, bounds.y() + bounds.height() - 2, 0xCC1a1a1a);
 
-        graphics.drawCenteredString(font,
+        graphics.centeredText(font,
                 MinecraftLocaleProvider.SendImage.Screen.selectPlayers(),
                 screenWidth / 2, innerY + 9, ARGB.color(0xFFFFFF, -1));
 

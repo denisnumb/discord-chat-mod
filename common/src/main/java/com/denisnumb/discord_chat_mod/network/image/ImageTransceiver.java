@@ -216,6 +216,6 @@ public final class ImageTransceiver {
     }
 
     private static void sendErrorMessageToPlayer(Player player, String errorMessage) {
-        player.displayClientMessage(MinecraftLocaleProvider.SendImage.Error.send(errorMessage).withStyle(ChatFormatting.RED), false);
+        player.sendSystemMessage(MinecraftLocaleProvider.SendImage.Error.send(errorMessage).withStyle(ChatFormatting.RED));
     }
 }

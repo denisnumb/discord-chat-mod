@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.ResolutionContext;
 import net.minecraft.network.chat.contents.SelectorContents;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -57,7 +58,7 @@ public final class TellrawCommand {
                                             }
 
                                             for (ServerPlayer player : players)
-                                                player.sendSystemMessage(ComponentUtils.updateForEntity(ctx.getSource(), message, player, 0), false);
+                                                player.sendSystemMessage(ComponentUtils.resolve(ResolutionContext.builder().withSource(ctx.getSource()).withEntityOverride(player).build(), message), false);
                                             return players.size();
                                         })
                                 )
@@ -67,10 +68,10 @@ public final class TellrawCommand {
 
     private static String parseComponentContents(ComponentContents componentContents, Style style){
         try {
-            Component component = componentContents.resolve(null, null, 0);
+            Component component = componentContents.resolve(ResolutionContext.builder().build(), 0);
 
             if (componentContents instanceof SelectorContents selectorContents){
-                List<ServerPlayer> playerList = getPlayerListBySelector(selectorContents.selector().pattern());
+                List<ServerPlayer> playerList = getPlayerListBySelector(selectorContents.selector().source());
                 String result = component.getString();
 
                 if (!playerList.isEmpty())

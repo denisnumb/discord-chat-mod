@@ -13,7 +13,7 @@ import com.denisnumb.discord_chat_mod.emoji.picker.EmojiPickerPopup;
 import com.denisnumb.discord_chat_mod.emoji.picker.PickerEntry;
 import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.mojang.logging.LogUtils;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -123,8 +123,8 @@ public abstract class ChatScreenMixin extends Screen {
         }
     }
 
-    @Inject(method = "render", at = @At("TAIL"))
-    private void onRender(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void onRender(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         if (discord_chat_mod$isEmojiPickerVisible())
             discord_chat_mod$emojiPicker.render(graphics, mouseX, mouseY, partialTick);
     }

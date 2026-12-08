@@ -3,7 +3,7 @@ package com.denisnumb.discord_chat_mod.gui;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -37,7 +37,7 @@ public class ChatInputIconButton extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (pressed.getAsBoolean())
             graphics.fill(getX(), getY(), getX() + width, getY() + height, PRESSED_COLOR);
         else if (this.isHovered())
@@ -46,7 +46,7 @@ public class ChatInputIconButton extends AbstractWidget {
         if (this.isHovered())
             graphics.requestCursor(CursorTypes.POINTING_HAND);
 
-        graphics.drawCenteredString(
+        graphics.centeredText(
                 Minecraft.getInstance().font,
                 getMessage(),
                 getX() + width / 2,

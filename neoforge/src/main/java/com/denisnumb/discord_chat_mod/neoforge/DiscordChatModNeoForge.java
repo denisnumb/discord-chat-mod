@@ -1,6 +1,7 @@
 package com.denisnumb.discord_chat_mod.neoforge;
 
 import com.denisnumb.discord_chat_mod.DiscordChatMod;
+import com.denisnumb.discord_chat_mod.neoforge.compat.permissions.FtbRanksEvents;
 import com.denisnumb.discord_chat_mod.api_impl.DiscordChatApiImpl;
 import com.denisnumb.discord_chat_mod.config.configs.CommonConfig;
 import com.denisnumb.discord_chat_mod.locale.LocaleStorage;
@@ -40,6 +41,7 @@ public final class DiscordChatModNeoForge {
         UnicodeEmojis.preloadAsync();
         PlatformPacketDistributor.setHandler(new NeoForgePacketDistributor());
         NeoForgeVanishCompat.init();
+        FtbRanksEvents.init();
     }
 
     public static class NeoForgeLocaleLoader implements LocaleLoader{

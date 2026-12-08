@@ -2,7 +2,7 @@ package com.denisnumb.discord_chat_mod.mixin;
 
 import com.denisnumb.discord_chat_mod.chat_images.model.ImageMessageLine;
 import com.denisnumb.discord_chat_mod.chat_images.model.ImagePlaceholder;
-import net.minecraft.client.GuiMessage;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 

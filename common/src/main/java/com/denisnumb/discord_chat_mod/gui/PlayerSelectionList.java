@@ -1,7 +1,7 @@
 package com.denisnumb.discord_chat_mod.gui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -77,9 +77,9 @@ public class PlayerSelectionList extends ObjectSelectionList<PlayerSelectionList
         }
 
         @Override
-        public void renderContent(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, boolean hovering, float partialTick) {
+        public void extractContent(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean hovering, float partialTick) {
             checkbox.setPosition(getContentX(), getY() + (getHeight() - checkbox.getHeight()) / 2);
-            checkbox.render(guiGraphics, mouseX, mouseY, partialTick);
+            checkbox.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
         }
     }
 }

@@ -7,10 +7,11 @@ import com.denisnumb.discord_chat_mod.chat_images.model.*;
 import com.denisnumb.discord_chat_mod.discord.utils.EmbedToComponentConverter;
 import com.denisnumb.discord_chat_mod.locale.MinecraftLocaleProvider;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.client.GuiMessage;
-import net.minecraft.client.GuiMessageTag;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.multiplayer.chat.GuiMessageSource;
+import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.*;
@@ -44,10 +45,10 @@ public abstract class ChatComponentMixin {
     @Shadow public abstract int getLinesPerPage();
 
     @ModifyArg(
-            method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V",
+            method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/GuiMessage;<init>(ILnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V"
+                    target = "Lnet/minecraft/client/multiplayer/chat/GuiMessage;<init>(ILnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V"
             ),
             index = 1,
             require = 0
@@ -175,10 +176,10 @@ public abstract class ChatComponentMixin {
     }
 
     @Inject(
-            method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V",
+            method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V",
             at = @At("TAIL")
     )
-    private void addMessage(Component chatComponent, MessageSignature headerSignature, GuiMessageTag tag, CallbackInfo ci, @Local GuiMessage guimessage){
+    private void addMessage(Component chatComponent, MessageSignature headerSignature, GuiMessageSource source, GuiMessageTag tag, CallbackInfo ci, @Local GuiMessage guimessage){
         List<String> componentUrls = discord_chat_mod$getComponentUrls(chatComponent);
         if (componentUrls.isEmpty())
             return;
@@ -219,14 +220,15 @@ public abstract class ChatComponentMixin {
                 FormattedCharSequence imageSequence = imageComponent.getVisualOrderText();
                 ImagePlaceholder placeholder = new ImagePlaceholder(image.url, isEmbed);
 
+                GuiMessage placeholderMessage = new GuiMessage(guimessage.addedTime(), imageComponent, headerSignature, source, tag);
                 for (int i = 0; i < linesCount; i++) {
-                    GuiMessage.Line imageLine = new GuiMessage.Line(guimessage.addedTime(), imageSequence, tag, true);
+                    GuiMessage.Line imageLine = new GuiMessage.Line(placeholderMessage, imageSequence, true);
                     ((ImageMessageLine) (Object) imageLine).discord_chat_mod$setPlaceholder(placeholder);
                     trimmedMessages.add(insertIndex, imageLine);
                 }
 
                 for (int i = 0; i < linesCount; i++)
-                    allMessages.add(allMessagesInsertIndex, new GuiMessage(guimessage.addedTime(), imageComponent, headerSignature, tag));
+                    allMessages.add(allMessagesInsertIndex, placeholderMessage);
                 allMessagesInsertIndex += linesCount;
             }
         });
@@ -274,9 +276,9 @@ public abstract class ChatComponentMixin {
         }
     }
 
-    @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V", at = @At("TAIL"))
-    private void render(GuiGraphics graphics, net.minecraft.client.gui.Font font, int tickCount, int mouseX, int mouseY, boolean focused, boolean focusedB, CallbackInfo ci){
-        if (IMAGE_CACHE.isEmpty())
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V", at = @At("TAIL"))
+    private void render(GuiGraphicsExtractor graphics, net.minecraft.client.gui.Font font, int tickCount, int mouseX, int mouseY, ChatComponent.DisplayMode displayMode, boolean updateHover, CallbackInfo ci){
+        if (IMAGE_CACHE.isEmpty() || displayMode == ChatComponent.DisplayMode.FOREGROUND_RESTRICTED)
             return;
 
         float chatScale = (float) getScale();
@@ -364,7 +366,7 @@ public abstract class ChatComponentMixin {
                     graphics.pose().translate(textX, textY);
                     graphics.pose().scale(scale, scale);
 
-                    graphics.drawString(minecraft.font,
+                    graphics.text(minecraft.font,
                             spoilerText,
                             0, 0,
                             ARGB.color(0xFFFFFF, -1),

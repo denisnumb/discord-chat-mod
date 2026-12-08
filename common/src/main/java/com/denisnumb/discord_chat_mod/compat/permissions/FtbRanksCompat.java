@@ -4,9 +4,6 @@ import com.denisnumb.discord_chat_mod.utils.LegacyTextUtils;
 import dev.ftb.mods.ftbranks.api.FTBRanksAPI;
 import dev.ftb.mods.ftbranks.api.Rank;
 import dev.ftb.mods.ftbranks.api.RankManager;
-import dev.ftb.mods.ftbranks.api.event.PlayerAddedToRankEvent;
-import dev.ftb.mods.ftbranks.api.event.PlayerRemovedFromRankEvent;
-import dev.ftb.mods.ftbranks.api.event.RankEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,13 +14,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Consumer;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.denisnumb.discord_chat_mod.DiscordChatMod.server;
 
-final class FtbRanksCompat implements IPermissionsCompat {
+public final class FtbRanksCompat implements IPermissionsCompat {
     private static final String NAME_FORMAT_NODE = "ftbranks.name_format";
     private static final String NAME_PLACEHOLDER = "{name}";
 
@@ -106,23 +103,17 @@ final class FtbRanksCompat implements IPermissionsCompat {
         return srv.submit(() -> manager().map(action).orElse(fallback));
     }
 
+    private static final CopyOnWriteArrayList<GroupChangeListener> GROUP_CHANGE_LISTENERS = new CopyOnWriteArrayList<>();
+
     @Override
     public Optional<AutoCloseable> subscribeGroupChanges(GroupChangeListener listener) {
-        Consumer<PlayerAddedToRankEvent> onAdded = event -> {
-            if (event.getRank() != null)
-                listener.onGroupsChanged(event.getPlayer().id(), Set.of(event.getRank().getId()), Set.of());
-        };
-        Consumer<PlayerRemovedFromRankEvent> onRemoved = event -> {
-            if (event.getRank() != null)
-                listener.onGroupsChanged(event.getPlayer().id(), Set.of(), Set.of(event.getRank().getId()));
-        };
+        GROUP_CHANGE_LISTENERS.add(listener);
+        return Optional.of(() -> GROUP_CHANGE_LISTENERS.remove(listener));
+    }
 
-        RankEvent.ADD_PLAYER.register(onAdded);
-        RankEvent.REMOVE_PLAYER.register(onRemoved);
-
-        return Optional.of(() -> {
-            RankEvent.ADD_PLAYER.unregister(onAdded);
-            RankEvent.REMOVE_PLAYER.unregister(onRemoved);
-        });
+    public static void onRankChanged(UUID playerId, String rankId, boolean added) {
+        Set<String> ranks = Set.of(rankId);
+        GROUP_CHANGE_LISTENERS.forEach(listener -> listener.onGroupsChanged(
+                playerId, added ? ranks : Set.of(), added ? Set.of() : ranks));
     }
 }

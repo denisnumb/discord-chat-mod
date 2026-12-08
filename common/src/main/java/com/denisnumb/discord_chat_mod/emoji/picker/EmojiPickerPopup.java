@@ -8,7 +8,7 @@ import com.denisnumb.discord_chat_mod.network.sticker.DiscordStickersTransceiver
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.KeyEvent;
@@ -443,7 +443,7 @@ public class EmojiPickerPopup {
         return mouseX < innerX() + (innerRight() - innerX()) / 2.0 ? Tab.EMOJI : Tab.STICKERS;
     }
 
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (!visible)
             return;
 
@@ -456,13 +456,13 @@ public class EmojiPickerPopup {
         graphics.fill(x + BORDER, y + BORDER, x + WIDTH - BORDER, y + height - BORDER, COLOR_BACKGROUND);
 
         renderTabs(graphics, mouseX, mouseY);
-        searchBox.render(graphics, mouseX, mouseY, partialTick);
+        searchBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
         renderCategories(graphics, mouseX, mouseY);
         renderGrid(graphics, mouseX, mouseY);
         renderFooter(graphics);
     }
 
-    private void renderTabs(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderTabs(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int left = innerX();
         int half = (innerRight() - innerX()) / 2;
         Tab hovered = tabAt(mouseX, mouseY);
@@ -473,7 +473,7 @@ public class EmojiPickerPopup {
         graphics.fill(innerX(), tabsY() + TAB_HEIGHT, innerRight(), tabsY() + TAB_HEIGHT + 1, COLOR_SEPARATOR);
     }
 
-    private void renderTab(GuiGraphics graphics, Tab value, Component title, int tabX, int tabWidth, boolean hovered) {
+    private void renderTab(GuiGraphicsExtractor graphics, Tab value, Component title, int tabX, int tabWidth, boolean hovered) {
         boolean active = tab == value;
         if (hovered && !active) {
             graphics.fill(tabX, tabsY(), tabX + tabWidth, tabsY() + TAB_HEIGHT, COLOR_HOVER);
@@ -481,14 +481,14 @@ public class EmojiPickerPopup {
         }
 
         int textWidth = font.width(title);
-        graphics.drawString(font, title, tabX + (tabWidth - textWidth) / 2, tabsY() + (TAB_HEIGHT - 8) / 2,
+        graphics.text(font, title, tabX + (tabWidth - textWidth) / 2, tabsY() + (TAB_HEIGHT - 8) / 2,
                 active ? COLOR_TEXT : COLOR_TEXT_MUTED, active);
 
         if (active)
             graphics.fill(tabX + 4, tabsY() + TAB_HEIGHT - 1, tabX + tabWidth - 4, tabsY() + TAB_HEIGHT, COLOR_TEXT);
     }
 
-    private void renderCategories(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderCategories(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (!hasCategories())
             return;
 
@@ -527,7 +527,7 @@ public class EmojiPickerPopup {
         return current;
     }
 
-    private void renderGrid(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderGrid(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int gx = gridX();
         int gy = gridY();
         int gh = gridHeight();
@@ -548,7 +548,7 @@ public class EmojiPickerPopup {
             if (top + section.height() < gy)
                 continue;
 
-            graphics.drawString(font, section.title(), gx + 1, top + 2, COLOR_TEXT_MUTED, false);
+            graphics.text(font, section.title(), gx + 1, top + 2, COLOR_TEXT_MUTED, false);
 
             for (int j = 0; j < section.entries().size(); j++) {
                 int cy = cellY(i, section, j);
@@ -573,7 +573,7 @@ public class EmojiPickerPopup {
         renderScrollbar(graphics, gx + GRID_WIDTH + SCROLLBAR_GAP, gy, gh);
     }
 
-    private void renderEntry(GuiGraphics graphics, PickerEntry entry, int cx, int cy, int cellSize) {
+    private void renderEntry(GuiGraphicsExtractor graphics, PickerEntry entry, int cx, int cy, int cellSize) {
         switch (entry) {
             case PickerEntry.UnicodeEmoji unicode ->
                     drawEmojiText(graphics, unicode.glyph(), cx, cy, cellSize, GRID_EMOJI_SCALE);
@@ -586,13 +586,13 @@ public class EmojiPickerPopup {
                 if (!drawImageFit(graphics, sticker.image(), cx + 2, cy + 2, cellSize - 4, cellSize - 4)) {
                     graphics.fill(cx + 2, cy + 2, cx + cellSize - 2, cy + cellSize - 2, COLOR_PLACEHOLDER);
                     String name = font.plainSubstrByWidth(sticker.name(), cellSize - 6);
-                    graphics.drawString(font, name, cx + (cellSize - font.width(name)) / 2, cy + (cellSize - 8) / 2, COLOR_TEXT_MUTED, false);
+                    graphics.text(font, name, cx + (cellSize - font.width(name)) / 2, cy + (cellSize - 8) / 2, COLOR_TEXT_MUTED, false);
                 }
             }
         }
     }
 
-    private void renderScrollbar(GuiGraphics graphics, int sx, int sy, int sh) {
+    private void renderScrollbar(GuiGraphicsExtractor graphics, int sx, int sy, int sh) {
         if (contentHeight <= sh || sh <= 0)
             return;
 
@@ -602,7 +602,7 @@ public class EmojiPickerPopup {
         graphics.fill(sx, thumbY, sx + SCROLLBAR_WIDTH, thumbY + thumbHeight, COLOR_SCROLL_THUMB);
     }
 
-    private void renderEmptyState(GuiGraphics graphics, int gx, int gy, int gw, int gh) {
+    private void renderEmptyState(GuiGraphicsExtractor graphics, int gx, int gy, int gw, int gh) {
         boolean stickersUnavailable = tab == Tab.STICKERS
                 && EmojiCatalog.stickerCount() == 0
                 && EmojiCatalog.normalizeQuery(query).isEmpty();
@@ -620,12 +620,12 @@ public class EmojiPickerPopup {
         int startY = gy + (gh - lines.size() * lineHeight) / 2;
         for (int i = 0; i < lines.size(); i++) {
             FormattedCharSequence line = lines.get(i);
-            graphics.drawString(font, line, gx + (gw - font.width(line)) / 2, startY + i * lineHeight,
+            graphics.text(font, line, gx + (gw - font.width(line)) / 2, startY + i * lineHeight,
                     i < titleLines ? COLOR_TEXT : COLOR_TEXT_MUTED, i < titleLines);
         }
     }
 
-    private void renderFooter(GuiGraphics graphics) {
+    private void renderFooter(GuiGraphicsExtractor graphics) {
         int fy = footerY();
         graphics.fill(innerX(), fy, innerRight(), fy + 1, COLOR_SEPARATOR);
 
@@ -635,12 +635,12 @@ public class EmojiPickerPopup {
 
         if (hoveredEntry == null) {
             if (hoveredHint != null) {
-                graphics.drawString(font, font.plainSubstrByWidth(hoveredHint.getString(), right - left), left, textY, COLOR_TEXT, true);
+                graphics.text(font, font.plainSubstrByWidth(hoveredHint.getString(), right - left), left, textY, COLOR_TEXT, true);
             } else if (!sections.isEmpty()) {
                 Component hint = tab == Tab.STICKERS
                         ? MinecraftLocaleProvider.EmojiPicker.Hint.sendSticker()
                         : MinecraftLocaleProvider.EmojiPicker.Hint.insertMultiple();
-                graphics.drawString(font, font.plainSubstrByWidth(hint.getString(), right - left), left, textY, COLOR_TEXT_MUTED, false);
+                graphics.text(font, font.plainSubstrByWidth(hint.getString(), right - left), left, textY, COLOR_TEXT_MUTED, false);
             }
             return;
         }
@@ -660,30 +660,30 @@ public class EmojiPickerPopup {
         drawEntryName(graphics, hoveredEntry.displayName(), nameX, textY, right - nameX);
     }
 
-    private void drawEntryName(GuiGraphics graphics, String text, int textX, int textY, int maxWidth) {
+    private void drawEntryName(GuiGraphicsExtractor graphics, String text, int textX, int textY, int maxWidth) {
         if (text.length() <= 2 || !text.startsWith(":") || !text.endsWith(":")) {
-            graphics.drawString(font, font.plainSubstrByWidth(text, maxWidth), textX, textY, COLOR_TEXT, true);
+            graphics.text(font, font.plainSubstrByWidth(text, maxWidth), textX, textY, COLOR_TEXT, true);
             return;
         }
 
         int colonWidth = font.width(":");
         String inner = font.plainSubstrByWidth(text.substring(1, text.length() - 1), Math.max(0, maxWidth - colonWidth * 2));
-        graphics.drawString(font, ":", textX, textY, COLOR_TEXT, true);
-        graphics.drawString(font, inner, textX + colonWidth, textY, COLOR_TEXT, true);
-        graphics.drawString(font, ":", textX + colonWidth + font.width(inner), textY, COLOR_TEXT, true);
+        graphics.text(font, ":", textX, textY, COLOR_TEXT, true);
+        graphics.text(font, inner, textX + colonWidth, textY, COLOR_TEXT, true);
+        graphics.text(font, ":", textX + colonWidth + font.width(inner), textY, COLOR_TEXT, true);
     }
 
-    private void drawEmojiText(GuiGraphics graphics, String text, int boxX, int boxY, int boxSize, float scale) {
+    private void drawEmojiText(GuiGraphicsExtractor graphics, String text, int boxX, int boxY, int boxSize, float scale) {
         float textWidth = font.width(text) * scale;
         float textHeight = 8 * scale;
         graphics.pose().pushMatrix();
         graphics.pose().translate(boxX + (boxSize - textWidth) / 2f, boxY + (boxSize - textHeight) / 2f);
         graphics.pose().scale(scale, scale);
-        graphics.drawString(font, text, 0, 0, COLOR_TEXT, false);
+        graphics.text(font, text, 0, 0, COLOR_TEXT, false);
         graphics.pose().popMatrix();
     }
 
-    private static boolean drawImageFit(GuiGraphics graphics, @Nullable AbstractImage image, int boxX, int boxY, int boxWidth, int boxHeight) {
+    private static boolean drawImageFit(GuiGraphicsExtractor graphics, @Nullable AbstractImage image, int boxX, int boxY, int boxWidth, int boxHeight) {
         if (image == null)
             return false;
         Identifier frame = image.getRenderFrame();

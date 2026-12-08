@@ -30,7 +30,7 @@ public abstract class MinecraftMixin {
     @Unique
     private static final Logger discord_chat_mod$LOGGER = LogUtils.getLogger();
 
-    @Inject(method = "resizeDisplay", at = @At("TAIL"))
+    @Inject(method = "resizeGui", at = @At("TAIL"))
     private void onWindowReady(CallbackInfo ci) {
         Minecraft mc = (Minecraft)(Object)this;
         GLFW.glfwSetDropCallback(mc.getWindow().handle(), (window, count, names) -> {
