@@ -161,11 +161,11 @@ public class ImageSendScreen extends Screen {
     }
 
     @Override
-    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public void renderBackground(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTicks);
         graphics.fill(0, 0, this.width, this.height, 0x88000000);
         renderImage(graphics);
         playerSelectionPopup.render(graphics, this.font, this.width);
-        super.render(graphics, mouseX, mouseY, partialTicks);
     }
 
     private void renderImage(GuiGraphics graphics) {
