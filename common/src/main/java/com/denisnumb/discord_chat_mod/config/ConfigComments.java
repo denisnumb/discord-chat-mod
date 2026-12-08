@@ -13,7 +13,7 @@ import static com.denisnumb.discord_chat_mod.config.ConfigDefaults.*;
 public final class ConfigComments {
     private ConfigComments() {}
 
-    static final String CONFIG_BUILDER_URL = "—";
+    static final String CONFIG_BUILDER_URL = "https://denisnumb.github.io/discord-chat-mod-config-builder/";
     static final String WIKI_URL = "https://github.com/denisnumb/discord-chat-mod/wiki";
 
     public static final String CONFIG_HEADER_TEMPLATE = """
