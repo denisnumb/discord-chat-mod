@@ -208,8 +208,3 @@ The mod is also compatible with [Emojiful](https://www.curseforge.com/minecraft/
 ## Credits
 
 Emoji graphics are [Twemoji](https://github.com/discord/twemoji) as modified by Discord, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Emoji names and categories come from Discord's emoji picker data ([@emoji-platform-data/discord](https://www.npmjs.com/package/@emoji-platform-data/discord), [discord-emoji](https://www.npmjs.com/package/discord-emoji)).
-
-## MineUniverse Approve
-```
-MU-AEA21A01
-```
