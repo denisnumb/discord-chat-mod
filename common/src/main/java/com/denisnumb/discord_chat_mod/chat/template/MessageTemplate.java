@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -42,9 +43,10 @@ public final class MessageTemplate<T extends MessageType> {
     }
 
     public Component applyParameters(MessageType.MessageParamsBuilder<T> params) {
+        Map<TemplatePlaceholder, Component> values = params.build();
         return translatableParam != null
-                ? renderTranslatable(translatableParam, params.build())
-                : renderPlain(tokens, availableParametersPattern, params.build());
+                ? renderTranslatable(translatableParam, values)
+                : renderPlain(tokens, availableParametersPattern, (parameter, token) -> values.get(parameter));
     }
 
     private Component renderTranslatable(
@@ -54,61 +56,71 @@ public final class MessageTemplate<T extends MessageType> {
         List<TemplatePlaceholder> args = translatableParam.getOrderedArgs();
         Map<TemplatePlaceholder, MarkdownToken> argsStyles = parseParameterStyles(args);
 
-        Object[] translatableArgs = args.stream()
-                .map(arg -> {
-                    MarkdownToken style = argsStyles.get(arg);
-                    Component value = parameterToComponent.get(arg);
-                    return style == null
-                            ? value.copy()
-                            : ComponentUtils.applyTokenStyleToComponent(style, value);
-                })
-                .toArray();
-
-        Component translatableContent = Component.translatable(translatableParam.translationKey(), translatableArgs);
-        List<MarkdownToken> cleanedTemplate = removeParametersFromTemplate(args);
-
-        Map<TemplatePlaceholder, Component> remainingParams = new HashMap<>(parameterToComponent);
+        Set<TemplatePlaceholder> remainingParams = new HashSet<>(parameterToComponent.keySet());
         args.forEach(remainingParams::remove);
-        remainingParams.put(translatableParam, translatableContent);
+        remainingParams.add(translatableParam);
 
-        Pattern cleanedPattern = buildOrPattern(remainingParams.keySet());
-        return renderPlain(cleanedTemplate, cleanedPattern, remainingParams);
+        Map<int[], Component> translations = new IdentityHashMap<>();
+        return renderPlain(removeParametersFromTemplate(args), buildOrPattern(remainingParams), (parameter, token) -> {
+            if (parameter != translatableParam)
+                return parameterToComponent.get(parameter);
+
+            return translations.computeIfAbsent(token.gradientColors, colors -> {
+                Object[] values = new Object[args.size()];
+                for (int i = 0; i < args.size(); i++) {
+                    TemplatePlaceholder arg = args.get(i);
+                    Component value = parameterToComponent.getOrDefault(arg, Component.empty());
+                    MarkdownToken style = argsStyles.get(arg);
+                    values[i] = style == null
+                            ? value.copy()
+                            : ComponentUtils.applyTokenStyleToComponent(style, value, style.gradientColors != colors);
+                }
+
+                return Component.translatable(translatableParam.translationKey(), values);
+            });
+        });
     }
 
     private static MutableComponent renderPlain(
             List<MarkdownToken> templateTokens,
             Pattern pattern,
-            Map<TemplatePlaceholder, Component> parameterToComponent
+            BiFunction<TemplatePlaceholder, MarkdownToken, Component> resolveParameter
     ) {
-        MutableComponent result = Component.empty();
+        BitSet usedCharacters = new BitSet();
+        for (MarkdownToken token : templateTokens)
+            token.text.chars().forEach(usedCharacters::set);
+        usedCharacters.set(Character.MIN_SURROGATE, Character.MAX_SURROGATE + 1);
+
+        Map<Component, Character> markers = new IdentityHashMap<>();
+        Map<Character, Component> inlineComponents = new HashMap<>();
+        List<MarkdownToken> markedTokens = new ArrayList<>(templateTokens.size());
 
         for (MarkdownToken token : templateTokens) {
-            String text = token.text;
-            Matcher matcher = pattern.matcher(text);
+            String markedText = pattern.matcher(token.text).replaceAll(match -> {
+                Component value = resolveParameter.apply(TemplateParameter.fromString(match.group()), token);
+                if (value == null)
+                    return "";
 
-            if (!matcher.find()) {
-                result.append(MarkdownToComponentConverter.convertToken(token));
-                continue;
-            }
+                char marker = markers.computeIfAbsent(value, component -> {
+                    int code = usedCharacters.nextClearBit(0xE000);
+                    if (code > 0xF8FF)
+                        code = usedCharacters.nextClearBit(0);
+                    if (code > Character.MAX_VALUE)
+                        throw new IllegalArgumentException("No free character for a template placeholder");
 
-            int currentPos = 0;
-            do {
-                String before = text.substring(currentPos, matcher.start());
-                if (!before.isEmpty())
-                    result.append(MarkdownToComponentConverter.convertToken(token.copyWithText(before)));
+                    usedCharacters.set(code);
+                    inlineComponents.put((char) code, component);
+                    return (char) code;
+                });
 
-                Component value = parameterToComponent.get(TemplateParameter.fromString(matcher.group()));
-                if (value != null)
-                    result.append(ComponentUtils.applyTokenStyleToComponent(token, value));
+                return Matcher.quoteReplacement(String.valueOf(marker));
+            });
 
-                currentPos = matcher.end();
-            } while (matcher.find());
-
-            if (currentPos < text.length())
-                result.append(MarkdownToComponentConverter.convertToken(token.copyWithText(text.substring(currentPos))));
+            if (!markedText.isEmpty())
+                markedTokens.add(markedText.equals(token.text) ? token : token.copyWithText(markedText));
         }
 
-        return result;
+        return MarkdownToComponentConverter.convertTokens(markedTokens, Map.of(), inlineComponents);
     }
 
     public Map<TemplatePlaceholder, MarkdownToken> parseParameterStyles(Collection<TemplatePlaceholder> parameters) {

@@ -29,10 +29,6 @@ public final class JavaUtils {
                 ));
     }
 
-    public static Boolean orNull(boolean a, boolean b) {
-        return (a || b) ? Boolean.TRUE : null;
-    }
-
     public static int codePointLength(String s) {
         return s.codePointCount(0, s.length());
     }

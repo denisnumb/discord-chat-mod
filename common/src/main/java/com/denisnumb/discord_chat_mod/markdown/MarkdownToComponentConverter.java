@@ -6,6 +6,7 @@ import com.denisnumb.discord_chat_mod.utils.ComponentUtils;
 import net.minecraft.network.chat.*;
 
 import java.net.URI;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,38 +21,81 @@ public final class MarkdownToComponentConverter {
         return convertTokens(tokens, mentions, Map.of());
     }
 
-    public static MutableComponent convertTokens(List<MarkdownToken> tokens, Map<String, DiscordMentionData> mentions, Map<Character, Component> inlineComponents) {
+    public static MutableComponent convertTokens(
+            List<MarkdownToken> tokens,
+            Map<String, DiscordMentionData> mentions,
+            Map<Character, Component> inlineComponents
+    ) {
+        Map<int[], Integer> gradientEnds = new IdentityHashMap<>();
+        for (int i = 0; i < tokens.size(); i++) {
+            MarkdownToken token = tokens.get(i);
+            if (token.isGradient())
+                gradientEnds.put(token.gradientColors, i + 1);
+        }
+
+        return convertRange(tokens, 0, tokens.size(), null, gradientEnds, mentions, inlineComponents);
+    }
+
+    private static MutableComponent convertRange(
+            List<MarkdownToken> tokens,
+            int start,
+            int end,
+            int[] enclosingColors,
+            Map<int[], Integer> gradientEnds,
+            Map<String, DiscordMentionData> mentions,
+            Map<Character, Component> inlineComponents
+    ) {
         MutableComponent result = Component.empty();
 
-        for (MarkdownToken token : tokens) {
-            if (inlineComponents.isEmpty()) {
-                result.append(convertToken(token, mentions));
+        for (int i = start; i < end;) {
+            MarkdownToken token = tokens.get(i);
+            int[] colors = token.gradientColors;
+            if (!token.isGradient() || colors == enclosingColors) {
+                result.append(convertInlineToken(token, mentions, inlineComponents));
+                i++;
                 continue;
             }
 
-            StringBuilder part = new StringBuilder();
-            for (char c : token.text.toCharArray()) {
-                Component inline = inlineComponents.get(c);
-                if (inline == null) {
-                    part.append(c);
-                    continue;
-                }
-
-                appendTokenPart(result, token, part.toString(), mentions);
-                part.setLength(0);
-                result.append(inline.copy());
-            }
-            appendTokenPart(result, token, part.toString(), mentions);
+            int rangeEnd = gradientEnds.get(colors);
+            Component range = rangeEnd == i + 1
+                    ? convertInlineToken(token, mentions, inlineComponents)
+                    : convertRange(tokens, i, rangeEnd, colors, gradientEnds, mentions, inlineComponents);
+            result.append(ComponentUtils.applyGradientToComponent(range, colors));
+            i = rangeEnd;
         }
 
         return result;
     }
 
-    private static void appendTokenPart(MutableComponent result, MarkdownToken token, String text, Map<String, DiscordMentionData> mentions) {
-        if (text.equals(token.text))
-            result.append(convertToken(token, mentions));
-        else if (!text.isEmpty())
-            result.append(convertToken(token.copyWithText(text, text), mentions));
+    private static MutableComponent convertInlineToken(
+            MarkdownToken token,
+            Map<String, DiscordMentionData> mentions,
+            Map<Character, Component> inlineComponents
+    ) {
+        if (inlineComponents.isEmpty())
+            return convertText(token, mentions);
+
+        MutableComponent result = null;
+        String text = token.text;
+        int start = 0;
+        for (int i = 0; i < text.length(); i++) {
+            Component inline = inlineComponents.get(text.charAt(i));
+            if (inline == null)
+                continue;
+
+            if (result == null)
+                result = Component.empty();
+            if (start < i)
+                result.append(convertText(token.copyWithText(text.substring(start, i)), mentions));
+            result.append(ComponentUtils.applyTokenStyleToComponent(token, inline, false));
+            start = i + 1;
+        }
+
+        if (result == null)
+            return convertText(token, mentions);
+        if (start < text.length())
+            result.append(convertText(token.copyWithText(text.substring(start)), mentions));
+        return result;
     }
 
     public static MutableComponent convertToken(MarkdownToken token) {
@@ -59,6 +103,10 @@ public final class MarkdownToComponentConverter {
     }
 
     public static MutableComponent convertToken(MarkdownToken token, Map<String, DiscordMentionData> mentions) {
+        return convertTokens(List.of(token), mentions);
+    }
+
+    private static MutableComponent convertText(MarkdownToken token, Map<String, DiscordMentionData> mentions) {
         String textPart = token.text;
         MutableComponent component;
 
@@ -75,30 +123,28 @@ public final class MarkdownToComponentConverter {
             }
         } else if (token.isUrl()) {
             component = ComponentUtils.buildGradientComponent(textPart, MinecraftChatStyleConfig.CHAT_LINK_COLORS.get());
-        } else if (token.isGradient()) {
-            component = ComponentUtils.buildGradientComponent(textPart, token.gradientColors);
         } else {
             component = Component.literal(textPart);
         }
 
         if (!textPart.isBlank()) {
             String hoverText = textPart;
-            component.withStyle(style -> applyTokenStyle(style, token, hoverText));
+            component.withStyle(style -> applyTokenStyle(style, token, hoverText, false));
         }
 
         return component;
     }
 
-    public static Style buildStyleFromToken(MarkdownToken token) {
-        return applyTokenStyle(Style.EMPTY, token, token.text);
+    public static Style buildStyleFromToken(MarkdownToken token, String hoverText) {
+        return applyTokenStyle(Style.EMPTY, token, hoverText, null);
     }
 
-    private static Style applyTokenStyle(Style style, MarkdownToken token, String hoverText) {
-        style = style.withBold(token.bold)
-                .withItalic(token.italic)
-                .withStrikethrough(token.strikethrough)
-                .withUnderlined(token.underlined)
-                .withObfuscated(token.obfuscated);
+    private static Style applyTokenStyle(Style style, MarkdownToken token, String hoverText, Boolean defaultDecoration) {
+        style = style.withBold(token.bold ? Boolean.TRUE : defaultDecoration)
+                .withItalic(token.italic ? Boolean.TRUE : defaultDecoration)
+                .withStrikethrough(token.strikethrough ? Boolean.TRUE : defaultDecoration)
+                .withUnderlined(token.underlined ? Boolean.TRUE : defaultDecoration)
+                .withObfuscated(token.obfuscated ? Boolean.TRUE : defaultDecoration);
 
         if (!token.isUrl() && !token.isGradient() && token.isColored())
             style = style.withColor(token.color);

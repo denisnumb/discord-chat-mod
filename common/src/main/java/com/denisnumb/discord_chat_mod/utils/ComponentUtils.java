@@ -13,7 +13,6 @@ import java.util.regex.Pattern;
 
 import static com.denisnumb.discord_chat_mod.markdown.MarkdownToComponentConverter.buildStyleFromToken;
 import static com.denisnumb.discord_chat_mod.utils.JavaUtils.codePointLength;
-import static com.denisnumb.discord_chat_mod.utils.JavaUtils.orNull;
 
 public final class ComponentUtils {
     private ComponentUtils() {}
@@ -23,11 +22,16 @@ public final class ComponentUtils {
     }
 
     public static MutableComponent applyTokenStyleToComponent(MarkdownToken placeholderToken, Component value) {
-        MutableComponent base = placeholderToken.isGradient()
-                ? applyGradientToComponent(value, placeholderToken.gradientColors)
-                : value.copy();
+        return applyTokenStyleToComponent(placeholderToken, value, true);
+    }
 
-        return applyStyleRecursive(base, buildStyleFromToken(placeholderToken), true);
+    public static MutableComponent applyTokenStyleToComponent(MarkdownToken token, Component value, boolean applyGradient) {
+        String hoverText = token.obfuscated ? value.getString() : token.text;
+        MutableComponent styled = applyStyleRecursive(value, buildStyleFromToken(token, hoverText), true);
+
+        return applyGradient && token.isGradient()
+                ? applyGradientToComponent(styled, token.gradientColors)
+                : styled;
     }
 
     public static MutableComponent buildUrlComponent(String text, String url, boolean addHoverEvent) {
@@ -118,26 +122,20 @@ public final class ComponentUtils {
         return result;
     }
 
-    private static MutableComponent applyStyleRecursive(MutableComponent component, Style underlay, boolean isRoot) {
+    private static MutableComponent applyStyleRecursive(Component component, Style underlay, boolean isRoot) {
         Style layer = isRoot ? underlay : visualOnly(underlay);
-        Style merged = mergeStyles(component.getStyle(), layer);
+        Style merged = component.getStyle().applyTo(layer);
+        if (layer.isBold()) merged = merged.withBold(true);
+        if (layer.isItalic()) merged = merged.withItalic(true);
+        if (layer.isUnderlined()) merged = merged.withUnderlined(true);
+        if (layer.isStrikethrough()) merged = merged.withStrikethrough(true);
+        if (layer.isObfuscated()) merged = merged.withObfuscated(true);
+
         MutableComponent copy = component.plainCopy().setStyle(merged);
         for (Component sibling : component.getSiblings())
-            copy.append(applyStyleRecursive(sibling.copy(), underlay, false));
-        return copy;
-    }
+            copy.append(applyStyleRecursive(sibling, underlay, false));
 
-    private static Style mergeStyles(Style main, Style second) {
-        return Style.EMPTY
-                .withBold(orNull(main.isBold(), second.isBold()))
-                .withItalic(orNull(main.isItalic(), second.isItalic()))
-                .withUnderlined(orNull(main.isUnderlined(), second.isUnderlined()))
-                .withStrikethrough(orNull(main.isStrikethrough(), second.isStrikethrough()))
-                .withObfuscated(orNull(main.isObfuscated(), second.isObfuscated()))
-                .withColor(main.getColor() != null ? main.getColor() : second.getColor())
-                .withClickEvent(main.getClickEvent() != null ? main.getClickEvent() : second.getClickEvent())
-                .withHoverEvent(main.getHoverEvent() != null ? main.getHoverEvent() : second.getHoverEvent())
-                .withInsertion(main.getInsertion() != null ? main.getInsertion() : second.getInsertion());
+        return copy;
     }
 
     private static final Pattern FORMAT_PATTERN = Pattern.compile("%(?:(\\d+)\\$)?([A-Za-z%])");
