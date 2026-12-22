@@ -22,6 +22,18 @@ public final class AccountLinkingConfig extends ConfigSection {
                     .comment(ACCOUNT_LINKING_ENABLED_COMMENT)
                     .build();
 
+    public static final ConfigParameter<Boolean, Boolean> USE_DISCORD_DISPLAY_NAME =
+            ConfigParameter.ofBoolean("useDiscordDisplayName")
+                    .defaultValue(ACCOUNT_LINKING_USE_DISCORD_DISPLAY_NAME_DEFAULT)
+                    .comment(ACCOUNT_LINKING_USE_DISCORD_DISPLAY_NAME_COMMENT)
+                    .build();
+
+    public static final ConfigParameter<Boolean, Boolean> USE_DISCORD_ROLE_COLOR =
+            ConfigParameter.ofBoolean("useDiscordRoleColor")
+                    .defaultValue(ACCOUNT_LINKING_USE_DISCORD_ROLE_COLOR_DEFAULT)
+                    .comment(ACCOUNT_LINKING_USE_DISCORD_ROLE_COLOR_COMMENT)
+                    .build();
+
     public static final ConfigParameter<Integer, Integer> LINK_CODE_TTL_SECONDS =
             ConfigParameter.ofInt("linkCodeTtlSeconds")
                     .defaultValue(ACCOUNT_LINKING_LINK_CODE_TTL_SECONDS_DEFAULT)

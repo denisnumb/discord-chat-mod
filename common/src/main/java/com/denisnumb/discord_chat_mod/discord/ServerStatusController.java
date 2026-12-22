@@ -9,12 +9,14 @@ import com.denisnumb.discord_chat_mod.discord.chat.template.StringTemplate;
 import com.denisnumb.discord_chat_mod.discord.chat.template.TemplateTypes;
 import com.denisnumb.discord_chat_mod.discord.model.ChannelCategory;
 import com.denisnumb.discord_chat_mod.discord.model.DiscordGuildContext;
+import com.denisnumb.discord_chat_mod.linking.features.LinkedPlayerDisplayName;
 import com.denisnumb.discord_chat_mod.locale.DiscordLocaleProvider;
 import com.mojang.logging.LogUtils;
 import net.dv8tion.jda.api.entities.Activity;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.requests.restaction.pagination.PinnedMessagePaginationAction;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -90,32 +92,27 @@ public final class ServerStatusController {
     }
 
     public static DiscordMessageBody createServerStatusMessageBody() {
-        int visiblePlayerCount = VanishCompatProvider.getVisiblePlayerCount(server);
-        return visiblePlayerCount == 0
+        List<ServerPlayer> players = VanishCompatProvider.getVisiblePlayers(server);
+        return players.isEmpty()
                 ? DiscordMessageFormatter.formatPinnedStatusAvailableMessage()
-                : DiscordMessageFormatter.formatPinnedStatusOnlinePlayersMessage(buildPlayerList(), visiblePlayerCount, getServerMaxPlayers(server));
+                : DiscordMessageFormatter.formatPinnedStatusOnlinePlayersMessage(buildPlayerList(players), players.size(), getServerMaxPlayers(server));
     }
 
-    private static String buildPlayerList(){
+    private static String buildPlayerList(List<ServerPlayer> players) {
         int maxNicknames = 50;
 
-        String[] players = VanishCompatProvider.getVisiblePlayerNames(server);
         String delimiter = DiscordChatStyleConfig.PINNED_STATUS_MESSAGE_PLAYER_LIST_DELIMITER.get();
         StringTemplate<TemplateTypes.PlayerListNickname> nicknameStyle = DiscordChatStyleConfig.PINNED_STATUS_MESSAGE_PLAYER_LIST_NICKNAME_TEMPLATE.get();
-        boolean escapeUnderscore = shouldEscape(nicknameStyle.rawTemplate());
+        boolean escapeMarkdown = shouldEscape(nicknameStyle.rawTemplate());
 
-        String result = IntStream.range(0, Math.min(maxNicknames, players.length))
+        String result = IntStream.range(0, Math.min(maxNicknames, players.size()))
                 .mapToObj(i -> {
-                    String player = players[i];
-                    if (escapeUnderscore) {
-                        player = player.replace("_", "\\_");
-                    }
-
-                    return nicknameStyle.applyParameters(new TemplateTypes.PlayerListNickname.Params(player, i + 1));
+                    String name = LinkedPlayerDisplayName.formatString(players.get(i), escapeMarkdown);
+                    return nicknameStyle.applyParameters(new TemplateTypes.PlayerListNickname.Params(name, i + 1));
                 })
                 .collect(Collectors.joining(delimiter));
 
-        if (players.length > maxNicknames || players.length == 0)
+        if (players.size() > maxNicknames)
             result += delimiter + ". . .";
 
         return result;

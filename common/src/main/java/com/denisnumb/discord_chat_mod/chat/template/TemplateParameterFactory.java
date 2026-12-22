@@ -4,11 +4,13 @@ import com.denisnumb.discord_chat_mod.compat.permissions.IPermissionsCompat;
 import com.denisnumb.discord_chat_mod.compat.permissions.PermissionsCompatProvider;
 import com.denisnumb.discord_chat_mod.config.configs.CommonConfig;
 import com.denisnumb.discord_chat_mod.config.configs.WebhookModeConfig;
+import com.denisnumb.discord_chat_mod.linking.features.LinkedPlayerDisplayName;
 import com.denisnumb.discord_chat_mod.utils.PlayerAvatarProvider;
 import com.denisnumb.discord_chat_mod.utils.JavaUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -33,7 +35,9 @@ public final class TemplateParameterFactory {
 
     public static Map<TemplatePlaceholder, String> buildPlayerParameters(String displayName, @Nullable Entity entity){
         Map<TemplatePlaceholder, String> result = new HashMap<>();
-        result.put(PLAYER, displayName);
+        result.put(PLAYER, entity instanceof ServerPlayer player
+                ? LinkedPlayerDisplayName.escapeForDiscord(player, displayName)
+                : displayName);
         if (entity instanceof Player player)
             result.put(PLAYER_AVATAR_URL, PlayerAvatarProvider.getPlayerAvatarUrl(player));
         else

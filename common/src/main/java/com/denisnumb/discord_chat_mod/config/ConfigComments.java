@@ -263,6 +263,26 @@ public final class ConfigComments {
 
     public static final String ACCOUNT_LINKING_ENABLED_COMMENT = " Enable linking Minecraft accounts to Discord accounts.";
 
+    public static final String ACCOUNT_LINKING_USE_DISCORD_DISPLAY_NAME_COMMENT
+            = String.format("""
+             Show the linked account's Discord display name in Minecraft and in %s message templates.\
+
+             Uses the server nickname when one Discord server is connected and the member is available.\
+
+             Otherwise uses the global display name, falling back to the Discord username.\
+
+             Keeps existing name formatting and custom nicknames set by other mods.\
+            """, PLAYER);
+
+    public static final String ACCOUNT_LINKING_USE_DISCORD_ROLE_COLOR_COMMENT
+            = """
+             Color the minecraft player's display name using their highest colored role on Discord.\
+
+             Uses the first configured Discord server the linked account belongs to.\
+
+             Existing name colors take priority. If the role has no color, the message template can set one.\
+            """;
+
     public static final String ACCOUNT_LINKING_LINK_CODE_TTL_SECONDS_COMMENT
             = " How long the one-time link code is valid, in seconds.";
 

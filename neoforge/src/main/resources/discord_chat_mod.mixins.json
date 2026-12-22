@@ -5,6 +5,7 @@
   "mixins": [
     "PerformCommandMixin",
     "PlayerListLoginMixin",
+    "PlayerMixin",
     "chat_style.ServerGamePacketListenerImplMixin",
     "chat_style.TamableAnimalMixin",
     "chat_style.PlayerListMixin",

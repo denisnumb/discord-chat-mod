@@ -132,8 +132,13 @@ public final class ComponentUtils {
         if (layer.isObfuscated()) merged = merged.withObfuscated(true);
 
         MutableComponent copy = component.plainCopy().setStyle(merged);
+        TextColor color = component.getStyle().getColor();
+        Style childUnderlay = color == null
+                ? underlay
+                : underlay.withColor(color);
+
         for (Component sibling : component.getSiblings())
-            copy.append(applyStyleRecursive(sibling, underlay, false));
+            copy.append(applyStyleRecursive(sibling, childUnderlay, false));
 
         return copy;
     }

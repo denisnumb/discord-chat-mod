@@ -109,18 +109,6 @@ public final class VanishCompatProvider {
         return getVisiblePlayers(server).size();
     }
 
-    public static String[] getVisiblePlayerNames(@Nullable MinecraftServer server) {
-        if (server == null || server.getPlayerList() == null)
-            return new String[0];
-
-        if (instance == IVanishCompat.NOOP)
-            return server.getPlayerNames();
-
-        return getVisiblePlayers(server).stream()
-                .map(player -> player.getGameProfile().name())
-                .toArray(String[]::new);
-    }
-
     /**
      * Lower-cased names of currently vanished players.
      */

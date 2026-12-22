@@ -81,6 +81,8 @@ public final class ConfigDefaults {
     // =================================================================================================================
 
     public static final boolean ACCOUNT_LINKING_ENABLED_DEFAULT = false;
+    public static final boolean ACCOUNT_LINKING_USE_DISCORD_DISPLAY_NAME_DEFAULT = false;
+    public static final boolean ACCOUNT_LINKING_USE_DISCORD_ROLE_COLOR_DEFAULT = false;
     public static final int ACCOUNT_LINKING_LINK_CODE_TTL_SECONDS_DEFAULT = 300;
     public static final int ACCOUNT_LINKING_MAX_ACCOUNTS_PER_DISCORD_USER_DEFAULT = 1;
     public static final boolean ACCOUNT_LINKING_UNLINK_ON_GUILD_LEAVE_DEFAULT = true;
