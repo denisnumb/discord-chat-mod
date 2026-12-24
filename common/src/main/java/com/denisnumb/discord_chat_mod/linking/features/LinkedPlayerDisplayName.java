@@ -6,18 +6,19 @@ import com.denisnumb.discord_chat_mod.discord.model.DiscordGuildContext;
 import com.denisnumb.discord_chat_mod.linking.AccountLinkService;
 import com.denisnumb.discord_chat_mod.linking.discord.LinkingDiscordUtils;
 import com.denisnumb.discord_chat_mod.linking.model.AccountLink;
+import com.denisnumb.discord_chat_mod.utils.ColorUtils;
+import com.denisnumb.discord_chat_mod.utils.ComponentUtils;
 import net.dv8tion.jda.api.entities.Member;
+import net.dv8tion.jda.api.entities.RoleColors;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.utils.MarkdownSanitizer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
-import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -50,12 +51,12 @@ public final class LinkedPlayerDisplayName {
         boolean applyRoleColor = useColor && !namePart.hasColor();
         Member member = useName || applyRoleColor ? findDiscordMember(link) : null;
         String discordName = useName ? getDiscordName(link, member) : null;
-        TextColor roleColor = applyRoleColor ? getRoleColor(member) : null;
-        if ((discordName == null || discordName.equals(profileName)) && roleColor == null)
+        int[] roleColors = applyRoleColor ? getRoleColors(member) : null;
+        if ((discordName == null || discordName.equals(profileName)) && roleColors == null)
             return displayName;
 
         String name = discordName == null ? profileName : discordName;
-        return replaceNamePart(displayName, namePart, name, roleColor);
+        return replaceNamePart(displayName, namePart, name, roleColors);
     }
 
     public static String escapeForDiscord(ServerPlayer player, String displayName) {
@@ -119,14 +120,12 @@ public final class LinkedPlayerDisplayName {
         return null;
     }
 
-    private static @Nullable TextColor getRoleColor(@Nullable Member member) {
-        Color color = member == null
-                ? null
-                : member.getColors().getPrimary();
+    private static int @Nullable [] getRoleColors(@Nullable Member member) {
+        if (member == null)
+            return null;
 
-        return color == null
-                ? null
-                : TextColor.fromRgb(color.getRGB() & 0xFFFFFF);
+        RoleColors colors = member.getColors();
+        return colors.isDefault() ? null : ColorUtils.parseRoleColors(colors);
     }
 
     private static void findNameParts(Component component, Pattern pattern, boolean inheritedColor, List<NamePart> matches) {
@@ -144,17 +143,17 @@ public final class LinkedPlayerDisplayName {
         }
     }
 
-    private static Component replaceNamePart(Component component, NamePart part, String name, @Nullable TextColor color) {
+    private static Component replaceNamePart(Component component, NamePart part, String name, int @Nullable [] roleColors) {
         MutableComponent result;
         if (component == part.component()) {
             Style style = component.getStyle();
             String before = part.text().substring(0, part.start());
             String after = part.text().substring(part.end());
-            if (color == null) {
+            if (roleColors == null) {
                 result = Component.literal(before + name + after).setStyle(style);
             } else {
                 result = Component.literal(before).setStyle(style)
-                        .append(Component.literal(name).setStyle(Style.EMPTY.withColor(color)));
+                        .append(ComponentUtils.buildGradientComponent(name, roleColors));
                 if (!after.isEmpty())
                     result.append(Component.literal(after));
             }
@@ -163,7 +162,7 @@ public final class LinkedPlayerDisplayName {
         }
 
         for (Component sibling : component.getSiblings())
-            result.append(replaceNamePart(sibling, part, name, color));
+            result.append(replaceNamePart(sibling, part, name, roleColors));
         return result;
     }
 
